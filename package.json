@@ -9,7 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "setup:demo": "node --env-file=.env.local scripts/setup-demo.mjs",
-    "test:db": "node supabase/tests/fluxo.test.mjs"
+    "test:db": "node supabase/tests/fluxo.test.mjs && node supabase/tests/comercial.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.6",

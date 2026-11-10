@@ -18,6 +18,7 @@ const sb = createClient(url, chave, { auth: { persistSession: false } });
 const ISG = '00000000-0000-4000-8000-000000000001';
 const CLINICA = '00000000-0000-4000-8000-000000000002';
 const CLIENTE = '00000000-0000-4000-8000-000000000010';
+const PARCEIRO = '00000000-0000-4000-8000-000000000030';
 
 const USUARIOS = [
   { email: 'isg@demo.isg', nome: 'Gestão ISG', vinculos: [[ISG, 'isg_admin']] },
@@ -25,6 +26,7 @@ const USUARIOS = [
   { email: 'dono@demo.isg', nome: 'Roberto Araújo', vinculos: [[CLIENTE, 'cliente_dono']] },
   { email: 'clinica@demo.isg', nome: 'Renata Lima', vinculos: [[CLINICA, 'fornecedor_gestor']] },
   { email: 'medica@demo.isg', nome: 'Dra. Helena Prado', registro: 'CRM-RJ 520000000', vinculos: [[CLINICA, 'medico']] },
+  { email: 'parceiro@demo.isg', nome: 'Paulo Contábil', vinculos: [[PARCEIRO, 'parceiro_comercial']] },
   { email: 'tecnico@demo.isg', nome: 'Marcos Teixeira', registro: 'MTE 00000/RJ', vinculos: [[CLINICA, 'tecnico']] }
 ];
 

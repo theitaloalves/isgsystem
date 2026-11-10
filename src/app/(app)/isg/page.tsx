@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { exigir } from '@/lib/sessao';
+import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { br, diasEntre, hoje } from '@/lib/formato';
 import { Aviso, Cabecalho } from '@/components/ui';
@@ -17,6 +17,8 @@ function acao(t: { id: string; acao: string; ref_id: string }) {
   if (t.acao === 'gerar_os') return <Link className="btn" href={`/isg/pedidos/${t.ref_id}/gerar-os`}>Gerar OS</Link>;
   if (t.acao === 'conferir_aso') return <Link className="btn" href={`/isg/os/${t.ref_id}/conferir`}>Conferir</Link>;
   if (t.acao === 'transmitir') return <Link className="btn" href="/isg/esocial">Transmitir</Link>;
+  if (t.acao === 'lead') return <Link className="btn" href={`/comercial/${t.ref_id}`}>Abrir lead</Link>;
+  if (t.acao === 'implantar') return <Link className="btn" href={`/comercial/propostas/${t.ref_id}`}>Ver proposta</Link>;
   return (
     <AcaoForm action={fecharTarefa} inline>
       <input type="hidden" name="tarefa" value={t.id} /><Enviar className="btn">Registrar contato</Enviar>
@@ -25,7 +27,7 @@ function acao(t: { id: string; acao: string; ref_id: string }) {
 }
 
 export default async function Caixa({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const { ok } = await searchParams;
   const supabase = await supabaseServidor();
   const d = hoje();

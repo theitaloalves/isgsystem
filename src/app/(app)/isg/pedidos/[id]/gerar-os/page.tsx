@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { exigir } from '@/lib/sessao';
+import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { br, cpf, hoje, somarDias, TIPO_PEDIDO } from '@/lib/formato';
 import { Aviso, Cabecalho } from '@/components/ui';
@@ -10,7 +10,7 @@ import { gerarOS } from '../../../actions';
 export const metadata = { title: 'Gerar ordem de serviço' };
 
 export default async function GerarOS({ params }: { params: Promise<{ id: string }> }) {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const { id } = await params;
   const supabase = await supabaseServidor();
   const { data: p } = await supabase.from('pedidos')

@@ -70,3 +70,11 @@ export function mensagemErro(e: { message?: string } | null | undefined): string
   if (m.includes('JWT') || m.includes('session')) return 'Sua sessão expirou. Entre de novo.';
   return m;
 }
+
+export function dinheiro(v: number | string | null | undefined): string {
+  return Number(v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+export function cnpj(c?: string | null): string {
+  if (!c || c.length !== 14) return c ?? '';
+  return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;
+}

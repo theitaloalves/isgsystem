@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { exigir } from '@/lib/sessao';
+import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { br } from '@/lib/formato';
@@ -11,7 +11,7 @@ import { confirmarASO, devolverOS } from '../../../actions';
 export const metadata = { title: 'Conferir ASO' };
 
 export default async function Conferir({ params }: { params: Promise<{ id: string }> }) {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const { id } = await params;
   const supabase = await supabaseServidor();
   const { data: o } = await supabase.from('ordens_servico')
@@ -26,6 +26,7 @@ export default async function Conferir({ params }: { params: Promise<{ id: strin
     const { data } = await supabaseAdmin().storage.from('asos').createSignedUrl(aso.arquivo_path, 300);
     pdf = data?.signedUrl ?? null;
   }
+  if (aso) await supabase.rpc('registrar_acesso', { p_tabela: 'asos', p_id: aso.id, p_detalhe: { os: id, tela: 'conferir' } });
   const obs = (aso?.aso_observacao_restrita as unknown as { texto: string } | null)?.texto;
   const tipoPedido = (o.pedido as unknown as { tipo: string } | null)?.tipo;
   const gera2240 = tipoPedido === 'admissao' || tipoPedido === 'mudanca';

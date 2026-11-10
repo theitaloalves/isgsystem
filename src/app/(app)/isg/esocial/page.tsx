@@ -1,4 +1,4 @@
-import { exigir } from '@/lib/sessao';
+import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { Aviso, Cabecalho, Pill, Stat, type Tom } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
@@ -11,7 +11,7 @@ const STATUS: Record<string, [Tom, string]> = {
 };
 
 export default async function ESocial({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const { ok } = await searchParams;
   const supabase = await supabaseServidor();
   const { data } = await supabase.from('eventos_esocial')

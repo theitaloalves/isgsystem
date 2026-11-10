@@ -2,14 +2,14 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { exigir } from '@/lib/sessao';
+import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { mensagemErro } from '@/lib/formato';
 import { provedorESocial, type EventoParaEnvio } from '@/lib/esocial/provedor';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
 export async function gerarOS(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_gerar_os', {
     p_pedido: String(dados.get('pedido') ?? ''),
@@ -22,7 +22,7 @@ export async function gerarOS(_: EstadoAcao, dados: FormData): Promise<EstadoAca
 }
 
 export async function devolverOS(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_devolver_os', { p_os: String(dados.get('os') ?? ''), p_motivo: String(dados.get('motivo') ?? '') });
   if (error) return { erro: mensagemErro(error) };
@@ -31,7 +31,7 @@ export async function devolverOS(_: EstadoAcao, dados: FormData): Promise<Estado
 }
 
 export async function confirmarASO(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_confirmar_aso', { p_os: String(dados.get('os') ?? '') });
   if (error) return { erro: mensagemErro(error) };
@@ -40,7 +40,7 @@ export async function confirmarASO(_: EstadoAcao, dados: FormData): Promise<Esta
 }
 
 export async function fecharTarefa(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_fechar_tarefa', { p_tarefa: String(dados.get('tarefa') ?? '') });
   if (error) return { erro: mensagemErro(error) };
@@ -67,7 +67,7 @@ async function transmitirUm(id: string) {
 }
 
 export async function transmitir(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   try {
     const ok = await transmitirUm(String(dados.get('evento') ?? ''));
     revalidatePath('/isg/esocial');
@@ -78,7 +78,7 @@ export async function transmitir(_: EstadoAcao, dados: FormData): Promise<Estado
 }
 
 export async function transmitirTodos(_: EstadoAcao): Promise<EstadoAcao> {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { data } = await supabase.from('eventos_esocial').select('id').eq('status', 'conferido');
   let aceitos = 0, rejeitados = 0;
@@ -90,7 +90,7 @@ export async function transmitirTodos(_: EstadoAcao): Promise<EstadoAcao> {
 }
 
 export async function reabrirEvento(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
-  await exigir('isg_admin');
+  await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_reabrir_evento', { p_evento: String(dados.get('evento') ?? ''), p_payload: null });
   if (error) return { erro: mensagemErro(error) };
