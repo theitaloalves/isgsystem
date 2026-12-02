@@ -377,3 +377,27 @@ a.linha-res:hover{background:var(--surface-2)}
 @media print{.no-print,.legenda{display:none!important}.guia{border:0!important;box-shadow:none!important;padding:0!important}.wrap{gap:0}}
 .guia{border-top:3px solid var(--accent)}
 .guia .form>div p{margin:2px 0 0}
+
+/* barra de pesquisa do painel */
+.busca{position:relative;flex:1 1 420px;max-width:560px;display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:0 10px;color:var(--fg-3)}
+.busca:focus-within{background:#fff;border-color:#9ab5ff;box-shadow:0 0 0 3px var(--accent-soft)}
+.busca input{border:0;background:transparent;min-height:38px;padding:0;flex:1;min-width:0;box-shadow:none!important;outline:none}
+.busca input::-webkit-search-cancel-button{cursor:pointer}
+.busca .atalho{font:600 10.5px var(--font);color:var(--fg-3);border:1px solid var(--line-2);border-radius:5px;padding:2px 6px;background:#fff;white-space:nowrap}
+.busca-res{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:6px;max-height:min(70vh,520px);overflow:auto;z-index:60}
+.busca-grupo{font-size:10px;font-weight:750;letter-spacing:.8px;text-transform:uppercase;color:var(--fg-3);padding:8px 10px 4px}
+.busca-item{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--fg)}
+.busca-item span{font-weight:600;font-size:13.5px}
+.busca-item small{color:var(--fg-3);font-size:11.5px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.busca-item.on{background:var(--accent-soft);color:var(--accent)}
+.busca-dica{font-size:12.5px;color:var(--fg-2);padding:10px}
+.top .bread{flex:0 1 auto}
+@media (max-width:960px){
+  .top{display:flex!important;padding:8px 12px 0}
+  .top .busca{max-width:none;flex:1 1 100%}
+  .top .busca .atalho{display:none}
+  .top .topright{display:none}
+  .top:has(.role) .topright{display:flex}
+  .top{flex-wrap:wrap}
+}
+@media (max-width:960px){.app{align-content:start;grid-template-rows:auto 1fr}}

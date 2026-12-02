@@ -74,3 +74,45 @@ export const TITULOS_EXTRA: [string, string][] = [
   ['/isg/os/', 'Ordem de serviço'], ['/isg/pedidos/', 'Gerar ordem de serviço'], ['/comercial/propostas/', 'Proposta'],
   ['/comercial/', 'Oportunidade'], ['/implantacao/novo', 'Novo contrato'], ['/implantacao/', 'Implantação'], ['/financeiro/', 'Fatura'], ['/cadastro/empresas/', 'Cadastro da empresa'], ['/empresas/', 'Empresa'], ['/medico/os/', 'Registrar resultado']
 ];
+
+/** Atalhos que a busca do painel encontra além dos itens do menu (palavras = como as pessoas costumam procurar). */
+export type Atalho = { rotulo: string; href: string; palavras: string; grupo: string };
+const A = (grupo: string, rotulo: string, href: string, palavras: string): Atalho => ({ grupo, rotulo, href, palavras });
+const ATALHOS_ISG: Atalho[] = [
+  A('Ações', 'Lançar admissão de funcionário', '/isg/admitir', 'admitir contratar novo funcionario admissional cadastro empregado'),
+  A('Ações', 'Pedir exames periódicos', '/empresas', 'periodico vencendo vencimento aso exame renovar'),
+  A('Ações', 'Registrar documento (PGR, PCMSO, laudo)', '/empresas', 'pgr pcmso ltcat laudo documento upload pdf validade'),
+  A('Ações', 'Conferir ASOs recebidos', '/isg?g=conferir', 'conferir aso resultado clinica apto inapto'),
+  A('Ações', 'Gerar ordem de serviço', '/isg?g=atribuir', 'os ordem servico encaminhar clinica gerar'),
+  A('Ações', 'OS atrasadas com as clínicas', '/isg?g=terceiros', 'atraso atrasada clinica cobrar agendamento'),
+  A('Ações', 'Transmitir eventos do eSocial', '/isg/esocial', 'esocial s-2220 s-2240 s2220 s2240 transmitir evento governo'),
+  A('Ações', 'Novo contrato a partir de proposta aceita', '/implantacao', 'contrato implantacao proposta aceita novo cliente'),
+  A('Ações', 'Cadastrar clínica ou fornecedor', '/cadastro/fornecedores', 'clinica fornecedor glm laboratorio parceiro executor cadastrar'),
+  A('Comercial', 'Registrar novo lead', '/comercial/novo', 'lead prospect novo cliente indicacao contador vender'),
+  A('Comercial', 'Funil de vendas', '/comercial', 'funil oportunidade proposta venda negociacao'),
+  A('Comercial', 'Parceiros que indicam (contadores)', '/parceiros', 'parceiro contador contabilidade indicacao comissao'),
+  A('Financeiro', 'Gerar faturas do mês', '/financeiro', 'fatura faturar cobrar boleto mensalidade gerar'),
+  A('Financeiro', 'Faturas vencidas', '/financeiro', 'inadimplencia vencida atraso pagamento receber'),
+  A('Financeiro', 'Comissões dos parceiros', '/financeiro/comissoes', 'comissao parceiro contador pagar'),
+  A('Administração', 'Criar login / dar acesso', '/config/acessos', 'usuario acesso login senha convidar rh clinica permissao'),
+  A('Administração', 'Catálogo e tabela de preços', '/config/catalogo', 'preco tabela valor servico catalogo faixa'),
+  A('Conta', 'Trocar minha senha', '/conta/seguranca', 'senha trocar seguranca autenticador 2fa celular')
+];
+const ATALHOS_CLIENTE: Atalho[] = [
+  A('Ações', 'Admitir funcionário', '/cliente/admitir', 'admitir contratar novo funcionario'),
+  A('Ações', 'Ver funcionários e exames', '/cliente/funcionarios', 'funcionario exame aso vencimento desligar'),
+  A('Ações', 'Acompanhar pedidos', '/cliente/pedidos', 'pedido acompanhamento status'),
+  A('Ações', 'Documentos da empresa', '/cliente/documentos', 'pgr pcmso laudo documento baixar'),
+  A('Conta', 'Trocar minha senha', '/conta/seguranca', 'senha trocar seguranca')
+];
+export function atalhosDo(papel: Papel): Atalho[] {
+  if (papel.startsWith('isg_')) {
+    const fin = papel === 'isg_admin' || papel === 'isg_financeiro';
+    const op = papel === 'isg_admin' || papel === 'isg_operacao';
+    const com = papel === 'isg_admin' || papel === 'isg_comercial';
+    return ATALHOS_ISG.filter((a) => (a.grupo !== 'Financeiro' || fin) && (a.grupo !== 'Comercial' || com) && (a.grupo !== 'Ações' || op || a.href === '/implantacao')
+      && (a.grupo !== 'Administração' || papel === 'isg_admin'));
+  }
+  if (papel.startsWith('cliente_')) return ATALHOS_CLIENTE.filter((a) => papel === 'cliente_rh' || a.href !== '/cliente/admitir');
+  return [A('Conta', 'Trocar minha senha', '/conta/seguranca', 'senha trocar seguranca')];
+}

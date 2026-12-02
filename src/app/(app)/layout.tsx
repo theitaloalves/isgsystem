@@ -1,6 +1,6 @@
-import { INICIO, sessao, NOME_PAPEL, OPERACAO } from '@/lib/sessao';
+import { INICIO, INTERNO, sessao, NOME_PAPEL, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
-import { NAV, type Grupo } from '@/lib/navegacao';
+import { atalhosDo, NAV, type Grupo } from '@/lib/navegacao';
 import { hoje } from '@/lib/formato';
 import { sair } from '@/app/login/actions';
 import { trocarPapel } from './acoes-comuns';
@@ -73,7 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ) : undefined;
 
   return (
-    <Moldura inicio={INICIO[s.ativo.papel]} grupos={await comEmpresas(NAV[s.ativo.papel])} contagens={contagens} espaco={espaco} usuario={s.nome} papel={NOME_PAPEL[s.ativo.papel]}
+    <Moldura inicio={INICIO[s.ativo.papel]} atalhos={atalhosDo(s.ativo.papel)} buscarDados={INTERNO.includes(s.ativo.papel)} grupos={await comEmpresas(NAV[s.ativo.papel])} contagens={contagens} espaco={espaco} usuario={s.nome} papel={NOME_PAPEL[s.ativo.papel]}
       iniciais={iniciais(s.nome)} trocar={trocar}
       sair={<form action={sair}><button className="link" type="submit">Sair da conta</button></form>}>
       {children}

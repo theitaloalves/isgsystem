@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import type { Grupo, Item } from '@/lib/navegacao';
+import type { Atalho, Grupo, Item } from '@/lib/navegacao';
+import { BuscaPainel } from './BuscaPainel';
 import { TITULOS_EXTRA } from '@/lib/navegacao';
 import { Icone } from './Icone';
 
@@ -23,8 +24,8 @@ function Contador({ c }: { c?: { n: number; critico?: boolean } }) {
   return <span className={`ct ${c.critico ? 'crit' : ''}`}>{c.n}</span>;
 }
 
-export function Moldura({ grupos, contagens, espaco, usuario, papel, iniciais, trocar, sair, children, inicio = '/' }: {
-  inicio?: string; grupos: Grupo[]; contagens: Contagens; espaco: [string, string]; usuario: string; papel: string; iniciais: string;
+export function Moldura({ grupos, contagens, espaco, usuario, papel, iniciais, trocar, sair, children, inicio = '/', atalhos = [], buscarDados = false }: {
+  inicio?: string; atalhos?: Atalho[]; buscarDados?: boolean; grupos: Grupo[]; contagens: Contagens; espaco: [string, string]; usuario: string; papel: string; iniciais: string;
   trocar?: ReactNode; sair: ReactNode; children: ReactNode;
 }) {
   const path = usePathname();
@@ -109,6 +110,7 @@ export function Moldura({ grupos, contagens, espaco, usuario, papel, iniciais, t
       <div className="main">
         <header className="top">
           <p className="bread">Plataforma ISG <span aria-hidden="true">&nbsp;/&nbsp;</span> <b>{titulo}</b></p>
+          <BuscaPainel grupos={grupos} atalhos={atalhos} buscarDados={buscarDados} />
           <div className="topright">
             {trocar}
             <div className="profile"><span className="avatar" aria-hidden="true">{iniciais}</span>
