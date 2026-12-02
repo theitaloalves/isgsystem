@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { mensagemErro } from '@/lib/formato';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { provedorESocial, type EventoParaEnvio } from '@/lib/esocial/provedor';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
@@ -96,4 +97,56 @@ export async function reabrirEvento(_: EstadoAcao, dados: FormData): Promise<Est
   if (error) return { erro: mensagemErro(error) };
   revalidatePath('/isg/esocial');
   return { ok: 'Evento pronto para transmitir de novo.' };
+}
+
+// ---- A ISG registra em nome da clínica (o que chegou por WhatsApp, e-mail ou telefone) ----
+const MAX_PDF = 10 * 1024 * 1024;
+const canal = (d: FormData) => String(d.get('canal') ?? '').trim();
+
+export async function registrarAgendamento(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
+  await exigir(...OPERACAO);
+  const supabase = await supabaseServidor();
+  const h = String(dados.get('hora') ?? '');
+  const { error } = await supabase.rpc('isg_registrar_agendamento', {
+    p_os: String(dados.get('os') ?? ''), p_data: String(dados.get('data') ?? ''), p_hora: h || null, p_canal: canal(dados)
+  });
+  if (error) return { erro: mensagemErro(error) };
+  revalidatePath('/isg');
+  redirect('/isg?g=terceiros&ok=agendado');
+}
+
+export async function lancarASO(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
+  await exigir(...OPERACAO);
+  const os = String(dados.get('os') ?? '');
+  const conclusao = String(dados.get('conclusao') ?? '');
+  if (conclusao !== 'apto' && conclusao !== 'inapto') return { erro: 'Marque a conclusão: apto ou inapto.' };
+  const c = canal(dados);
+  if (!c) return { erro: 'Informe como o ASO chegou.' };
+  const supabase = await supabaseServidor();
+  const { data: pode, error: e0 } = await supabase.rpc('pode_registrar_aso', { p_os: os });
+  if (e0 || !pode) return { erro: 'Esta OS não está aberta para lançar ASO.' };
+
+  let caminho: string | null = null;
+  const arquivo = dados.get('arquivo');
+  if (arquivo instanceof File && arquivo.size > 0) {
+    if (arquivo.type !== 'application/pdf') return { erro: 'Envie o ASO em PDF.' };
+    if (arquivo.size > MAX_PDF) return { erro: 'O PDF passa de 10 MB.' };
+    const { data: o } = await supabase.from('ordens_servico').select('cliente_id').eq('id', os).single();
+    caminho = `${o?.cliente_id}/${os}/${Date.now()}.pdf`;
+    const { error: e1 } = await supabaseAdmin().storage.from('asos').upload(caminho, arquivo, { contentType: 'application/pdf', upsert: false });
+    if (e1) return { erro: 'Não foi possível guardar o PDF. Tente de novo.' };
+  } else if (!dados.get('ja_tem_arquivo')) {
+    return { erro: 'Anexe o PDF do ASO que a clínica mandou.' };
+  }
+
+  const { error } = await supabase.rpc('isg_registrar_aso', {
+    p_os: os, p_data: String(dados.get('data') ?? ''), p_medico: String(dados.get('medico') ?? ''), p_crm: String(dados.get('crm') ?? ''),
+    p_conclusao: conclusao, p_obs: String(dados.get('obs') ?? ''), p_arquivo: caminho, p_canal: c
+  });
+  if (error) {
+    if (caminho) await supabaseAdmin().storage.from('asos').remove([caminho]);
+    return { erro: mensagemErro(error) };
+  }
+  revalidatePath('/isg');
+  redirect('/isg?g=conferir&ok=aso');
 }

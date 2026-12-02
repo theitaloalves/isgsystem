@@ -8,10 +8,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="login">
       <div className="card pad sec">
-        <div className="brand" style={{ marginRight: 0 }}>
-          <div className="mark" aria-hidden="true">ISG</div>
-          <div><b>ISG</b> <span>Gestão de SST</span></div>
-        </div>
+        <div className="brand"><img src="/logo-isg.svg" alt="ISG" width={64} height={49} /><span>Gestão de SST</span></div>
         <h1 style={{ marginTop: 8 }}>Entrar</h1>
         {erro === 'sem-vinculo' && <p className="note warn"><span>Seu acesso ainda não foi liberado. Fale com a ISG.</span></p>}
         <AcaoForm action={entrar} className="sec">

@@ -93,5 +93,22 @@ console.log('  histórico:', log.map(x => x.texto).join(' | '));
 ok((await as(U.isg, `select * from tarefas where not feito`)).length === 0, 'Caixa da ISG fica vazia ao concluir (inclusive a tarefa do evento rejeitado)');
 ok((await as(U.isg, `select count(*)::int n from audit_log`))[0].n >= 6, 'Auditoria registrou as ações');
 
+// ISG registra em nome da clínica o que chegou por WhatsApp
+const r2 = one(await as(U.rh, `select rh_admitir($1,'Bruno Lima','111.444.777-35',null,'00000000-0000-4000-8000-000000000101',$2,current_date+7) r`, [C1, funcao])).r;
+await as(null, `select funcionario_precadastro($1,'Bruno Lima','1990-02-01','22250-040','Rua Y, 2',true)`, [r2.token]);
+const os2 = one(await as(U.isg, `select isg_gerar_os($1,$2,current_date+5) id`, [r2.pedido_id, F])).id;
+await expectErr(as(U.rh, `select isg_registrar_agendamento($1,current_date+1,'09:00','WhatsApp')`, [os2]), 'RH não registra agendamento pela clínica');
+await expectErr(as(U.isg, `select isg_registrar_agendamento($1,current_date+1,'09:00','')`, [os2]), 'ISG precisa dizer como a clínica avisou');
+await as(U.isg, `select isg_registrar_agendamento($1,current_date+1,'09:00','WhatsApp')`, [os2]);
+const o2 = one(await as(U.isg, `select status, canal_registro, profissional_id from ordens_servico where id=$1`, [os2]));
+ok(o2.status === 'agendada' && o2.canal_registro === 'WhatsApp' && o2.profissional_id === null, 'ISG agenda pela clínica sem precisar de médico cadastrado');
+await expectErr(as(U.rh, `select isg_registrar_aso($1,current_date,'Dr. Paulo','CRM-RJ 1','apto','',null,'E-mail')`, [os2]), 'RH não lança ASO');
+await as(U.isg, `select isg_registrar_aso($1,current_date,'Dr. Paulo Reis','CRM-RJ 5200001','apto','','asos/y.pdf','E-mail da clínica')`, [os2]);
+ok(one(await as(U.isg, `select status from ordens_servico where id=$1`, [os2])).status === 'entregue', 'ASO lançado pela ISG vai para conferência');
+ok(one(await as(U.isg, `select canal_registro from asos where os_id=$1`, [os2])).canal_registro === 'E-mail da clínica', 'Canal do ASO fica registrado');
+ok((await as(U.isg, `select * from tarefas where ref_id=$1 and acao='conferir_aso' and not feito`, [os2])).length === 1, 'Conferência do ASO entra na fila');
+const log2 = await as(U.rh, `select texto from pedido_log where pedido_id=$1 order by id`, [r2.pedido_id]);
+ok(log2.some(x => x.texto.includes('WhatsApp')), 'Histórico do RH mostra que a ISG registrou pela clínica');
+
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodos os testes passaram');
 process.exit(falhas ? 1 : 0);

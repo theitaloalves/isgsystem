@@ -1,58 +1,66 @@
-import { sessao, NIVEL, NOME_PAPEL, type Papel } from '@/lib/sessao';
+import { sessao, NOME_PAPEL, OPERACAO } from '@/lib/sessao';
+import { supabaseServidor } from '@/lib/supabase/server';
+import { NAV } from '@/lib/navegacao';
+import { hoje } from '@/lib/formato';
 import { sair } from '@/app/login/actions';
 import { trocarPapel } from './acoes-comuns';
-import { Menu } from '@/components/Menu';
+import { Moldura } from '@/components/Moldura';
 
-const OPERACAO_MENU: [string, string][] = [['/isg', 'Caixa de entrada'], ['/isg/esocial', 'eSocial']];
-const COMERCIAL_MENU: [string, string][] = [['/comercial', 'Funil'], ['/cadastro/empresas', 'Empresas'], ['/parceiros', 'Parceiros']];
-const MENU: Record<Papel, [string, string][]> = {
-  isg_admin: [...OPERACAO_MENU, ...COMERCIAL_MENU, ['/cadastro/fornecedores', 'Fornecedores'], ['/config/catalogo', 'Catálogo e preços']],
-  isg_comercial: COMERCIAL_MENU,
-  isg_operacao: [...OPERACAO_MENU, ['/cadastro/empresas', 'Empresas'], ['/cadastro/fornecedores', 'Fornecedores']],
-  isg_financeiro: [['/cadastro/empresas', 'Empresas']],
-  fornecedor_gestor: [['/fornecedor', 'Distribuir e agendar']],
-  medico: [['/medico', 'Minha lista']],
-  tecnico: [['/tecnico', 'Minhas visitas']],
-  cliente_rh: [['/cliente', 'Início'], ['/cliente/funcionarios', 'Funcionários'], ['/cliente/admitir', 'Admitir'], ['/cliente/pedidos', 'Acompanhamento']],
-  cliente_dono: [['/cliente', 'Início'], ['/cliente/funcionarios', 'Funcionários'], ['/cliente/pedidos', 'Acompanhamento']],
-  cliente_financeiro: [['/cliente/financeiro', 'Faturas']],
-  parceiro_comercial: [['/parceiro', 'Minhas indicações']]
-};
+type Contagens = Record<string, { n: number; critico?: boolean }>;
+
+function iniciais(nome: string) {
+  const partes = nome.replace(/@.*/, '').split(/[\s._-]+/).filter((p) => p.length > 2 || /^[A-ZÀ-Ú]/.test(p));
+  const ii = partes.slice(0, 2).map((p) => p[0]).join('');
+  return (ii.length > 1 ? ii : nome.replace(/[^A-Za-zÀ-ú]/g, '').slice(0, 2)).toUpperCase() || 'IS';
+}
+
+/** Números do menu da operação: o que está esperando a ISG. */
+async function contagensOperacao(): Promise<Contagens> {
+  const supabase = await supabaseServidor();
+  const [{ data: tarefas }, { data: oss }, { count: esocial }, { count: rejeitados }] = await Promise.all([
+    supabase.from('tarefas').select('grupo').eq('feito', false),
+    supabase.from('ordens_servico').select('prazo').in('status', ['nova', 'agendada', 'devolvida']),
+    supabase.from('eventos_esocial').select('id', { count: 'exact', head: true }).in('status', ['conferido', 'rejeitado']),
+    supabase.from('eventos_esocial').select('id', { count: 'exact', head: true }).eq('status', 'rejeitado')
+  ]);
+  const por = (g: string) => (tarefas ?? []).filter((t) => t.grupo === g).length;
+  const atrasadas = (oss ?? []).filter((o) => o.prazo < hoje()).length;
+  const urgente = por('urgente');
+  return {
+    fila: { n: (tarefas?.length ?? 0) + atrasadas, critico: urgente + atrasadas > 0 },
+    urgente: { n: urgente, critico: true }, conferir: { n: por('conferir') }, atribuir: { n: por('atribuir') },
+    terceiros: { n: oss?.length ?? 0, critico: atrasadas > 0 },
+    esocial: { n: esocial ?? 0, critico: (rejeitados ?? 0) > 0 }
+  };
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await sessao();
   const chave = `${s.ativo.papel}:${s.ativo.organizacao_id}`;
+  const contagens = OPERACAO.includes(s.ativo.papel) ? await contagensOperacao() : {};
+  const espaco: [string, string] = s.ativo.organizacao_tipo === 'isg'
+    ? ['Operação ISG', NOME_PAPEL[s.ativo.papel].replace('ISG · ', 'Acesso: ')]
+    : [s.ativo.organizacao_nome, NOME_PAPEL[s.ativo.papel]];
+
+  const trocar = s.vinculos.length > 1 ? (
+    <form action={trocarPapel} className="role">
+      <label className="sr" htmlFor="papel">Acessar como</label>
+      <select id="papel" name="papel" defaultValue={chave}>
+        {s.vinculos.map((v) => (
+          <option key={`${v.papel}:${v.organizacao_id}`} value={`${v.papel}:${v.organizacao_id}`}>
+            {NOME_PAPEL[v.papel]} · {v.organizacao_nome}
+          </option>
+        ))}
+      </select>
+      <button className="btn sm" type="submit">Trocar</button>
+    </form>
+  ) : undefined;
+
   return (
-    <>
-      <header className="top">
-        <div className="brand">
-          <div className="mark" aria-hidden="true">ISG</div>
-          <div><b>ISG</b> <span>Gestão de SST</span></div>
-        </div>
-        {s.vinculos.length > 1 && (
-          <form action={trocarPapel} className="who">
-            <label htmlFor="papel">Acessar como</label>
-            <select id="papel" name="papel" defaultValue={chave}>
-              {s.vinculos.map((v) => (
-                <option key={`${v.papel}:${v.organizacao_id}`} value={`${v.papel}:${v.organizacao_id}`}>
-                  {NOME_PAPEL[v.papel]} · {v.organizacao_nome}
-                </option>
-              ))}
-            </select>
-            <button className="btn sm" type="submit">Trocar</button>
-          </form>
-        )}
-      </header>
-      <div className="layout">
-        <nav className="side" aria-label="Menu">
-          <div className="lvl">{NIVEL[s.ativo.papel]}</div>
-          <div className="user"><b>{s.nome}</b><span>{s.ativo.organizacao_nome}</span></div>
-          <Menu itens={MENU[s.ativo.papel]} />
-          <a className="nav" href="/conta/seguranca"><span>Segurança da conta</span></a>
-          <form action={sair}><button className="btn ghost sm" type="submit">Sair</button></form>
-        </nav>
-        <main className="main">{children}</main>
-      </div>
-    </>
+    <Moldura grupos={NAV[s.ativo.papel]} contagens={contagens} espaco={espaco} usuario={s.nome} papel={NOME_PAPEL[s.ativo.papel]}
+      iniciais={iniciais(s.nome)} trocar={trocar}
+      sair={<form action={sair}><button className="link" type="submit">Sair da conta</button></form>}>
+      {children}
+    </Moldura>
   );
 }

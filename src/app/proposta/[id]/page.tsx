@@ -27,7 +27,7 @@ export default async function PropostaCliente({ params }: { params: Promise<{ id
     <main style={{ maxWidth: 820, margin: '0 auto', paddingBlock: 32, paddingLeft: 'max(20px, env(safe-area-inset-left, 0px))', paddingRight: 'max(20px, env(safe-area-inset-right, 0px))', display: 'flex', flexDirection: 'column', gap: 22 }}>
       <style>{'@media print{.nao-imprimir{display:none!important}body{background:#fff}}'}</style>
       <div className="row">
-        <div className="brand" style={{ marginRight: 0 }}><div className="mark" aria-hidden="true">ISG</div><div><b>ISG</b> <span>Gestão de SST</span></div></div>
+        <div className="brand"><img src="/logo-isg.svg" alt="ISG" width={64} height={49} /><span>Gestão de SST</span></div>
         <Imprimir />
       </div>
       <div>

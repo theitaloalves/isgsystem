@@ -28,7 +28,7 @@ export default async function GerarOS({ params }: { params: Promise<{ id: string
   return (
     <div className="wrap">
       <Cabecalho titulo={`Gerar ordem de serviço · ${trab.nome}`} sub={`${(p.cliente as unknown as { nome: string }).nome} · ${TIPO_PEDIDO[p.tipo]} · pedido ${p.numero}`}
-        voltar={<Link className="btn sm ghost" href="/isg">← Caixa de entrada</Link>} />
+        voltar={<Link className="btn sm ghost" href="/isg">← Fila de ações</Link>} />
       {p.etapa !== 'validacao' && <Aviso tom="warn">Este pedido já saiu da etapa de validação.</Aviso>}
       {dados.funcao_confirmada === false && <Aviso tom="warn">O funcionário indicou que a função pode estar errada. Confirme com o RH antes de gerar a OS.</Aviso>}
       <div className="card pad">

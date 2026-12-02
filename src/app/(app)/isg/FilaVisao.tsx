@@ -1,0 +1,136 @@
+import Link from 'next/link';
+import { br, brCurta, diasEntre, hora } from '@/lib/formato';
+import { Aviso, Pill } from '@/components/ui';
+import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { Icone } from '@/components/Icone';
+import { fecharTarefa } from './actions';
+
+export type Filtro = 'todas' | 'urgente' | 'conferir' | 'atribuir' | 'terceiros';
+export type Tarefa = { id: string; grupo: string; titulo: string; detalhe: string | null; acao: string; ref_id: string; criado_em: string };
+export type OS = {
+  id: string; numero: number; tipo: string; aso_tipo: string | null; titulo: string | null; prazo: string; status: string;
+  agenda_data: string | null; agenda_hora: string | null; canal_registro: string | null;
+  cliente: { nome: string } | null; fornecedor: { nome: string } | null; trabalhador: { nome: string } | null;
+};
+
+const OK: Record<string, string> = {
+  os: 'Ordem de serviço enviada à clínica.', devolvido: 'ASO devolvido à clínica com o motivo.',
+  agendado: 'Agendamento registrado. O funcionário já vê a data no link dele.', aso: 'ASO lançado. Ele entrou em "Conferir ASO".'
+};
+const ROTULO: Record<string, string> = { urgente: 'Urgente', conferir: 'Conferir ASO', atribuir: 'Gerar OS', terceiros: 'Com as clínicas' };
+const ICONE: Record<string, [string, string]> = {
+  gerar_os: ['file', 'warn'], conferir_aso: ['check', ''], transmitir: ['link', ''], lead: ['users2', ''], implantar: ['file', ''], contato_inapto: ['alert', 'bad']
+};
+
+function acao(t: Tarefa) {
+  if (t.acao === 'gerar_os') return <Link className="btn pri" href={`/isg/pedidos/${t.ref_id}/gerar-os`}>Gerar OS</Link>;
+  if (t.acao === 'conferir_aso') return <Link className="btn pri" href={`/isg/os/${t.ref_id}/conferir`}>Conferir</Link>;
+  if (t.acao === 'transmitir') return <Link className="btn pri" href="/isg/esocial">Transmitir</Link>;
+  if (t.acao === 'lead') return <Link className="btn" href={`/comercial/${t.ref_id}`}>Abrir lead</Link>;
+  if (t.acao === 'implantar') return <Link className="btn" href={`/comercial/propostas/${t.ref_id}`}>Ver proposta</Link>;
+  return (
+    <AcaoForm action={fecharTarefa} inline>
+      <input type="hidden" name="tarefa" value={t.id} /><Enviar className="btn">Registrar contato</Enviar>
+    </AcaoForm>
+  );
+}
+
+function situacao(o: OS, d: string) {
+  if (o.status === 'devolvida') return <Pill tom="bad">Devolvido para correção</Pill>;
+  if (o.status === 'agendada') return <Pill tom="info">Agendado {brCurta(o.agenda_data)}{o.agenda_hora ? ` · ${hora(o.agenda_hora)}` : ''}</Pill>;
+  return <Pill tom={o.prazo < d ? 'bad' : 'warn'}>Sem data marcada</Pill>;
+}
+
+export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClinicas }: {
+  filtro: Filtro; ok?: string; d: string; lista: Tarefa[]; abertas: OS[]; semClientes: boolean; temClinicas: boolean;
+}) {
+  const atrasadas = abertas.filter((o) => o.prazo < d);
+  const por = (x: string) => lista.filter((t) => t.grupo === x);
+  const n = { urgente: por('urgente').length, conferir: por('conferir').length, atribuir: por('atribuir').length, terceiros: abertas.length };
+  const total = lista.length + atrasadas.length;
+
+  const tarefasVisiveis = filtro === 'todas' ? lista : filtro === 'terceiros' ? [] : por(filtro);
+  // na visão "Todas", só as OS atrasadas entram na fila; em "Com as clínicas", aparecem todas as abertas
+  const osVisiveis = filtro === 'terceiros' ? abertas : filtro === 'todas' ? atrasadas : [];
+  const ordem = (t: Tarefa) => ['urgente', 'conferir', 'atribuir'].indexOf(t.grupo);
+  tarefasVisiveis.sort((a, b) => ordem(a) - ordem(b) || a.criado_em.localeCompare(b.criado_em));
+
+  const kpi = (chave: Filtro, rotulo: string, valor: number, sub: string, icone: string, tom: string) => (
+    <Link className={`kpi ${filtro === chave ? 'on' : ''}`} href={filtro === chave ? '/isg' : `/isg?g=${chave}`} aria-current={filtro === chave ? 'page' : undefined}>
+      <span className="l">{rotulo}</span><span className={`k ${valor ? tom : ''}`}><Icone nome={icone} pequeno /></span>
+      <span className="v">{valor}</span><span className="s">{sub}</span>
+    </Link>
+  );
+
+  return (
+    <div className="wrap">
+      <div className="head">
+        <div>
+          <p className="eb">Operação</p>
+          <h1>{filtro === 'todas' ? 'Fila de ações' : ROTULO[filtro]}</h1>
+          <p>{filtro === 'terceiros'
+            ? 'Ordens de serviço que estão com as clínicas. Quando a clínica avisar por WhatsApp, e-mail ou telefone, registre aqui.'
+            : total ? `${total} ${total > 1 ? 'itens esperam' : 'item espera'} uma decisão da ISG. Comece pelos urgentes.` : 'Nada esperando a ISG agora.'}</p>
+        </div>
+        {filtro !== 'todas' && <Link className="btn" href="/isg">Ver todas</Link>}
+      </div>
+
+      {ok && OK[ok] && <Aviso tom="ok">{OK[ok]}</Aviso>}
+
+      <div className="kpis">
+        {kpi('urgente', 'Urgente', n.urgente, 'Resolver hoje', 'alert', 'bad')}
+        {kpi('conferir', 'Conferir ASO', n.conferir, 'Antes de ir ao eSocial', 'check', 'ok')}
+        {kpi('atribuir', 'Gerar OS', n.atribuir, 'Pedidos para enviar à clínica', 'file', 'warn')}
+        {kpi('terceiros', 'Com as clínicas', n.terceiros, atrasadas.length ? `${atrasadas.length} com prazo vencido` : 'Nenhuma atrasada', 'truck', atrasadas.length ? 'bad' : '')}
+      </div>
+
+      {semClientes && (
+        <section className="card">
+          <div className="card-h"><div><h2>Primeiros passos</h2><p>A plataforma ainda não tem clientes. Siga nesta ordem e a fila começa a se encher sozinha.</p></div></div>
+          <div className="passos">
+            <Link href="/cadastro/fornecedores" className={temClinicas ? 'feito' : ''}><div><b>Cadastre as clínicas parceiras</b><span>Quem faz os exames e as visitas. A clínica não precisa usar o sistema: a ISG pode registrar por ela.</span></div></Link>
+            <Link href="/config/catalogo"><div><b>Confira o catálogo e os preços</b><span>A tabela usada nas propostas.</span></div></Link>
+            <Link href="/comercial/novo"><div><b>Registre o primeiro lead</b><span>Indicações dos contadores entram aqui e seguem pelo funil até a proposta aceita.</span></div></Link>
+            <Link href="/comercial"><div><b>Envie a proposta e registre o aceite</b><span>Quando o cliente aceita, a empresa vira cliente e a implantação entra nesta fila.</span></div></Link>
+          </div>
+        </section>
+      )}
+
+      {!(semClientes && !tarefasVisiveis.length && !osVisiveis.length) && <section className="card">
+        <div className="fila">
+          {tarefasVisiveis.map((t) => {
+            const [ic, tom] = t.grupo === 'urgente' ? ['alert', 'bad'] : ICONE[t.acao] ?? ['inbox', ''];
+            return (
+              <div className="item" key={t.id}>
+                <span className={`ico ${tom}`}><Icone nome={ic} /></span>
+                <div className="txt"><p className="t">{t.titulo}</p><p className="d">{t.detalhe}{t.detalhe ? ' · ' : ''}desde {br(t.criado_em)}</p></div>
+                <div className="acts">{filtro === 'todas' && <Pill tom={t.grupo === 'urgente' ? 'bad' : t.grupo === 'atribuir' ? 'warn' : 'acc'}>{ROTULO[t.grupo]}</Pill>}{acao(t)}</div>
+              </div>
+            );
+          })}
+          {osVisiveis.map((o) => {
+            const atraso = o.prazo < d ? diasEntre(o.prazo, d) : 0;
+            const nome = o.titulo ?? `ASO ${o.aso_tipo?.toLowerCase() ?? ''}`;
+            return (
+              <div className="item" key={o.id}>
+                <span className={`ico ${atraso ? 'bad' : 'muted'}`}><Icone nome="truck" /></span>
+                <div className="txt">
+                  <p className="t">OS {o.numero} · {nome}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
+                  <p className="d">{o.cliente?.nome} · {o.fornecedor?.nome} · {atraso ? <span className="c-bad">prazo era {br(o.prazo)}, {atraso} dia(s) de atraso</span> : `prazo ${br(o.prazo)}`}
+                    {o.canal_registro ? ` · registrado pela ISG (${o.canal_registro})` : ''}</p>
+                </div>
+                <div className="acts">{situacao(o, d)}<Link className="btn soft" href={`/isg/os/${o.id}/registrar`}>Registrar pela clínica</Link></div>
+              </div>
+            );
+          })}
+          {!tarefasVisiveis.length && !osVisiveis.length && (
+            <div className="empty">{filtro === 'todas' ? 'Fila vazia. A operação está em dia.' : 'Nada aqui agora.'}</div>
+          )}
+        </div>
+      </section>}
+      {filtro === 'todas' && abertas.length > atrasadas.length && (
+        <p className="small muted">Mais {abertas.length - atrasadas.length} ordem(ns) de serviço dentro do prazo com as clínicas. <Link href="/isg?g=terceiros">Ver todas</Link></p>
+      )}
+    </div>
+  );
+}
