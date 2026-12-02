@@ -23,7 +23,7 @@ export default async function IsgAdmitir({ searchParams }: { searchParams: Promi
   return (
     <div className="wrap">
       <div className="head"><div>
-        <Link className="btn sm ghost" href="/isg">← Fila de ações</Link>
+        <Link className="btn sm ghost" href={cliente ? `/empresas/${cliente}` : '/isg'}>{cliente ? '← Empresa' : '← Fila de ações'}</Link>
         <p className="eb" style={{ marginTop: 10 }}>Operação</p><h1>Lançar admissão pelo RH</h1>
         <p>Quando o RH manda os dados por WhatsApp ou e-mail. O pedido segue o mesmo caminho de quando o próprio RH lança.</p></div></div>
 

@@ -7,9 +7,9 @@ import { fecharTarefa } from './actions';
 
 export type Lembrete = { titulo: string; detalhe: string; href: string; botao: string; icone: string; tom: string };
 export type Filtro = 'todas' | 'urgente' | 'conferir' | 'atribuir' | 'terceiros';
-export type Tarefa = { id: string; grupo: string; titulo: string; detalhe: string | null; acao: string; ref_id: string; criado_em: string };
+export type Tarefa = { id: string; grupo: string; titulo: string; detalhe: string | null; acao: string; ref_id: string; criado_em: string; cliente_id?: string | null };
 export type OS = {
-  id: string; numero: number; tipo: string; aso_tipo: string | null; titulo: string | null; prazo: string; status: string;
+  id: string; numero: number; tipo: string; aso_tipo: string | null; titulo: string | null; prazo: string; status: string; cliente_id?: string;
   agenda_data: string | null; agenda_hora: string | null; canal_registro: string | null;
   cliente: { nome: string } | null; fornecedor: { nome: string } | null; trabalhador: { nome: string } | null;
 };
@@ -115,7 +115,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
               return { cor, el: (
                 <div className={`item ${cor}`} key={t.id}>
                   <span className="ico"><Icone nome={ic} /></span>
-                  <div className="txt"><p className="t">{t.titulo}</p><p className="d">{t.detalhe}{t.detalhe ? ' · ' : ''}desde {br(t.criado_em)}</p></div>
+                  <div className="txt"><p className="t">{t.titulo}</p><p className="d">{t.detalhe}{t.detalhe ? ' · ' : ''}desde {br(t.criado_em)}{t.cliente_id ? <> · <Link href={`/empresas/${t.cliente_id}`}>ver empresa</Link></> : null}</p></div>
                   <div className="acts">{filtro === 'todas' && <span className="tag-t">{t.grupo === 'urgente' ? 'Urgente' : PILULA[t.acao] ?? ROTULO[t.grupo]}</span>}{acao(t)}</div>
                 </div>) };
             }),
@@ -128,7 +128,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
                   <span className="ico"><Icone nome="truck" /></span>
                   <div className="txt">
                     <p className="t">OS {o.numero} · {nome}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
-                    <p className="d">{o.cliente?.nome} · {o.fornecedor?.nome} · {atraso ? <span className="c-bad">prazo era {br(o.prazo)}, {atraso} dia(s) de atraso</span> : `prazo ${br(o.prazo)}`}
+                    <p className="d">{o.cliente_id ? <Link href={`/empresas/${o.cliente_id}`}>{o.cliente?.nome}</Link> : o.cliente?.nome} · {o.fornecedor?.nome} · {atraso ? <span className="c-bad">prazo era {br(o.prazo)}, {atraso} dia(s) de atraso</span> : `prazo ${br(o.prazo)}`}
                       {o.canal_registro ? ` · registrado pela ISG (${o.canal_registro})` : ''}</p>
                   </div>
                   <div className="acts">{situacao(o, d)}<Link className="btn soft" href={`/isg/os/${o.id}/registrar`}>Registrar pela clínica</Link></div>

@@ -86,11 +86,14 @@ export function Moldura({ grupos, contagens, espaco, usuario, papel, iniciais, t
                       )}
                       {aberto && (
                         <div className="subnav">
-                          {i.subs!.map((s) => (
-                            <Link key={s.href} href={s.href} className={`sub ${atual === s.href ? 'on' : ''}`} aria-current={atual === s.href ? 'page' : undefined}>
+                          {i.subs!.map((s, _, todas) => {
+                            const exata = todas.find((x) => x.href === atual);
+                            const on = exata ? s === exata : !s.href.includes('?') && (path === s.href || (s.href !== i.href && path.startsWith(s.href + '/')));
+                            return (
+                            <Link key={s.href} href={s.href} className={`sub ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined}>
                               <span>{s.rotulo}</span><Contador c={s.contagem ? contagens[s.contagem] : undefined} />
-                            </Link>
-                          ))}
+                            </Link>);
+                          })}
                         </div>
                       )}
                     </div>

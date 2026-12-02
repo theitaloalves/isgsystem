@@ -90,7 +90,7 @@ export default async function VisaoGeral() {
         {verFin ? kpi('Receita recorrente', dinheiro(mrr), 'Mensalidades dos contratos vigentes', 'wallet', 't-green', '/implantacao')
           : kpi('Contratos vigentes', ctr.length, `${implantando.length} em implantação`, 'flag', 't-green', '/implantacao')}
         {kpi('Clientes atendidos', ativos.length, implantando.length ? `+ ${implantando.length} em implantação` : 'Todos operando', 'bld', 't-blue', '/implantacao')}
-        {kpi('Vidas atendidas', vidas, 'Funcionários ativos nos clientes', 'users', 't-purple', '/trabalhadores')}
+        {kpi('Vidas atendidas', vidas, 'Funcionários ativos nos clientes', 'users', 't-purple', '/empresas')}
         {verOp ? kpi('Urgente agora', urgentes, urgentes ? 'Itens vermelhos na fila' : 'Nada urgente', 'alert', urgentes ? 't-red' : 't-green', '/isg?g=urgente')
           : kpi('Faturas vencidas', vencidas.length, dinheiro(soma(vencidas, 'valor_total')), 'alert', vencidas.length ? 't-red' : 't-green', '/financeiro')}
       </div>
@@ -134,9 +134,9 @@ export default async function VisaoGeral() {
         {verOp && (
           <section className={`card ${verFin ? 'c4' : 'c6'}`}>
             <div className="card-h"><div><h2>Prazos</h2><p>Próximos 30 a 60 dias</p></div></div>
-            <Linha href="/trabalhadores?v=vencendo" cor={vencidosAso.some((v) => v.proximo_aso < d) ? 't-red' : 't-amber'} rotulo="Periódicos vencendo em 30 dias"
+            <Linha href="/empresas" cor={vencidosAso.some((v) => v.proximo_aso < d) ? 't-red' : 't-amber'} rotulo="Periódicos vencendo em 30 dias"
               sub={`${vencidosAso.filter((v) => v.proximo_aso < d).length} já vencido(s) · ${vencidosAso.filter((v) => !v.pedido_aberto).length} sem pedido`} n={vencidosAso.length} />
-            <Linha href="/documentos?v=vencendo" cor={docsV.some((x) => x.validade < d) ? 't-red' : 't-amber'} rotulo="Documentos vencendo em 60 dias"
+            <Linha href="/empresas" cor={docsV.some((x) => x.validade < d) ? 't-red' : 't-amber'} rotulo="Documentos vencendo em 60 dias"
               sub={`${docsV.filter((x) => x.validade < d).length} já vencido(s)`} n={docsV.length} />
             {verFin && <Linha href="/financeiro/comissoes" cor="t-purple" rotulo="Comissões de parceiros do mês" sub="Sobre faturas pagas" n={dinheiro(totalComissao)} />}
           </section>
@@ -156,13 +156,13 @@ export default async function VisaoGeral() {
         )}
 
         <section className="card c12">
-          <div className="card-h"><div><h2>Clientes</h2><p>{ctr.length} contrato(s) vigente(s) · {vidas} vida(s)</p></div><Link className="btn sm" href="/implantacao">Contratos</Link></div>
+          <div className="card-h"><div><h2>Clientes</h2><p>{ctr.length} contrato(s) vigente(s) · {vidas} vida(s)</p></div><Link className="btn sm" href="/empresas">Todas as empresas</Link></div>
           <div className="tbl-wrap"><table>
             <thead><tr><th>Cliente</th><th>Situação</th><th>Vidas</th>{verOp && <th>Periódicos em 30 dias</th>}{verFin && <th>Mensalidade</th>}</tr></thead>
             <tbody>
               {ctr.sort((a, b) => (vidasPor.get(b.cliente_id) ?? 0) - (vidasPor.get(a.cliente_id) ?? 0)).map((c) => (
                 <tr key={c.id}>
-                  <td><Link href={`/implantacao/${c.id}`}><b>{c.cliente.nome_fantasia || c.cliente.nome}</b></Link></td>
+                  <td><Link href={`/empresas/${c.cliente_id}`}><b>{c.cliente.nome_fantasia || c.cliente.nome}</b></Link></td>
                   <td>{c.status === 'ativo' ? <span className="tag-t t-green">Ativo</span> : <span className="tag-t t-amber">Em implantação</span>}</td>
                   <td className="num">{vidasPor.get(c.cliente_id) ?? 0}</td>
                   {verOp && <td>{vencPor.get(c.cliente_id) ? <span className="tag-t t-orange">{vencPor.get(c.cliente_id)}</span> : <span className="faint">—</span>}</td>}

@@ -69,7 +69,7 @@ export default async function Implantacao({ params }: { params: Promise<{ id: st
           <h1>{org.nome_fantasia || org.nome}</h1>
           <p>{dinheiro(c.mensalidade)}/mês · início {br(c.inicio)} · {c.vigencia_meses} meses · vence dia {c.dia_vencimento} · {feitos} de 7 passos feitos</p>
         </div>
-        <Link className="btn" href={`/cadastro/empresas/${cli}`}>Ficha da empresa</Link>
+        <Link className="btn" href={`/empresas/${cli}`}>Abrir empresa</Link>
       </div>
       {!emImplantacao && <Aviso tom="ok">Implantação concluída. O cliente já opera pela plataforma. Você ainda pode completar os passos abaixo.</Aviso>}
 
@@ -148,7 +148,7 @@ export default async function Implantacao({ params }: { params: Promise<{ id: st
       </Passo>
 
       <Passo n={7} titulo="PGR e PCMSO" feito={passos.docs} sub={`PGR ${docValido('PGR') ? 'em dia' : 'pendente'} · PCMSO ${docValido('PCMSO') ? 'em dia' : 'pendente'}`}>
-        <Link className="btn" href={`/documentos?cliente=${cli}`}>Registrar documentos</Link>
+        <Link className="btn" href={`/empresas/${cli}?aba=documentos`}>Registrar documentos</Link>
       </Passo>
 
       {emImplantacao && opera && (

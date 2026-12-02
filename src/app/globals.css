@@ -361,3 +361,16 @@ a.linha-res:hover{background:var(--surface-2)}
 .funil b{text-align:right;font-variant-numeric:tabular-nums}
 .brand-link{display:block;text-decoration:none;border-radius:8px}
 .brand-link:hover img{filter:brightness(1.08)}
+.empresa-card{display:flex;flex-direction:column;gap:10px;padding:16px 18px;text-decoration:none;color:var(--fg);border-left:4px solid var(--t,var(--line))}
+.empresa-card:hover{border-color:var(--t);box-shadow:0 6px 18px -10px rgba(20,39,74,.35)}
+.empresa-card h2{font-size:16px}
+.abas{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.abas a{padding:10px 14px;font-size:13px;font-weight:600;color:var(--fg-2);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;margin-bottom:-1px}
+.abas a:hover{color:var(--fg)}
+.abas a.on{color:var(--accent);border-bottom-color:var(--accent)}
+.abas a .ct{margin-left:6px}
+.acoes-rapidas{display:flex;gap:8px;flex-wrap:wrap}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;gap:12px;padding:10px 18px;border-top:1px solid var(--line);font-size:13px}
+.hist li:first-child{border-top:0}
+.hist time{color:var(--fg-3);font-size:12px;white-space:nowrap;min-width:92px;font-variant-numeric:tabular-nums}

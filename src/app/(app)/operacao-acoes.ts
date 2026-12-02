@@ -123,6 +123,7 @@ export async function isgAdmitir(_: EstadoAcao, d: FormData): Promise<EstadoAcao
   });
   if (error) return falha(error);
   revalidatePath('/isg');
+  revalidatePath('/empresas', 'layout');
   return { ok: 'Admissão lançada. Mande este link ao funcionário (ou ao RH) para o pré-cadastro.', link: `${await origem()}/f/${(data as { token: string }).token}` };
 }
 
@@ -138,7 +139,7 @@ export async function pedirExame(_: EstadoAcao, d: FormData): Promise<EstadoAcao
     const { error } = await supabase.rpc('isg_pedir_exame', { p_trab: id, p_tipo: tipo });
     if (error) falhas.push(mensagemErro(error)); else ok++;
   }
-  revalidatePath('/trabalhadores');
+  revalidatePath('/empresas', 'layout');
   revalidatePath('/isg');
   if (!falhas.length) return { ok: `${ok} pedido(s) criado(s). Eles aparecem em "Gerar OS" na fila.` };
   return { erro: `${ok} criado(s). ${falhas.length} não: ${falhas.slice(0, 5).join('; ')}` };
@@ -149,7 +150,7 @@ export async function desligar(_: EstadoAcao, d: FormData): Promise<EstadoAcao> 
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('rh_pedir_desligamento', { p_trab: txt(d, 'trabalhador'), p_data: txt(d, 'data'), p_motivo: txt(d, 'motivo') });
   if (error) return falha(error);
-  revalidatePath(OPERACAO.includes(s.ativo.papel) ? '/trabalhadores' : '/cliente/funcionarios');
+  revalidatePath(OPERACAO.includes(s.ativo.papel) ? '/empresas' : '/cliente/funcionarios', 'layout');
   return { ok: 'Desligamento pedido. A ISG agenda o exame demissional e cuida do eSocial.' };
 }
 
@@ -178,7 +179,7 @@ export async function salvarDocumento(_: EstadoAcao, d: FormData): Promise<Estad
     if (caminho) await supabaseAdmin().storage.from('documentos').remove([caminho]);
     return falha(error);
   }
-  revalidatePath('/documentos');
+  revalidatePath('/empresas', 'layout');
   return { ok: 'Documento registrado.' };
 }
 
