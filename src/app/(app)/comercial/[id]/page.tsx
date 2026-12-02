@@ -6,6 +6,8 @@ import { br, cnpj, dinheiro, hoje } from '@/lib/formato';
 import { ETAPAS_FUNIL, MOTIVOS_PERDA, NOME_ETAPA, PAPEIS_CONTATO, ROTEIRO, STATUS_PROPOSTA } from '@/lib/comercial';
 import { Aviso, Cabecalho, Passos, Pill } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CampoData, MostrarSe } from '@/components/Campos';
+import { FAIXAS_TRABALHADORES } from '@/lib/mascaras';
 import { criarProposta, mover, proximaAcao, registrar, salvarDiagnostico } from '../actions';
 
 export const metadata = { title: 'Oportunidade' };
@@ -56,7 +58,7 @@ export default async function Oportunidade({ params }: { params: Promise<{ id: s
                 <input type="hidden" name="op" value={id} />
                 <div className="form" style={{ gridTemplateColumns: '2fr 1fr' }}>
                   <label className="field"><span>O quê</span><input name="texto" defaultValue={o.proxima_acao ?? ''} required /></label>
-                  <label className="field"><span>Quando</span><input name="data" type="date" defaultValue={o.proxima_data ?? hoje()} required /></label>
+                  <label className="field"><span>Quando</span><CampoData name="data" defaultValue={o.proxima_data ?? hoje()} required /></label>
                 </div>
                 <div className="actions"><Enviar className="btn">Salvar</Enviar></div>
               </AcaoForm>
@@ -73,13 +75,21 @@ export default async function Oportunidade({ params }: { params: Promise<{ id: s
                   {ETAPAS_FUNIL.filter((e) => e.id !== o.etapa).map((e) => <option key={e.id} value={e.id}>{e.numero}. {e.nome}</option>)}
                 </select></label>
               <div className="form">
-                <label className="field"><span>Necessidade</span><input name="necessidade" defaultValue={o.necessidade ?? ''} /></label>
-                <label className="field"><span>Faixa de trabalhadores</span><input name="faixa_trabalhadores" defaultValue={o.faixa_trabalhadores ?? ''} /></label>
-                <label className="field"><span>Vidas estimadas</span><input name="vidas_estimadas" type="number" min={1} defaultValue={o.vidas_estimadas ?? ''} /></label>
-                <label className="field"><span>Concorrente</span><input name="concorrente" defaultValue={o.concorrente ?? ''} /></label>
-                <label className="field"><span>Motivo da perda</span><select name="motivo_perda" defaultValue=""><option value="">—</option>{Object.entries(MOTIVOS_PERDA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-                <label className="field"><span>Detalhe da perda</span><input name="motivo_detalhe" /></label>
-                <label className="field"><span>Retomar em (se adiado)</span><input name="data_retomada" type="date" /></label>
+                <MostrarSe campo="etapa" igual={['qualificado', 'diagnostico', 'proposta_enviada', 'negociacao', 'ganho']}>
+                  <label className="field"><span>Necessidade</span><input name="necessidade" defaultValue={o.necessidade ?? ''} /></label>
+                  <label className="field"><span>Faixa de trabalhadores</span>
+                    <select name="faixa_trabalhadores" defaultValue={o.faixa_trabalhadores ?? ''}><option value="">A confirmar</option>{FAIXAS_TRABALHADORES.map((f) => <option key={f}>{f}</option>)}</select></label>
+                  <label className="field"><span>Vidas estimadas</span><input name="vidas_estimadas" type="number" min={1} inputMode="numeric" defaultValue={o.vidas_estimadas ?? ''} /></label>
+                </MostrarSe>
+                <MostrarSe campo="etapa" igual={['perdido']}>
+                  <label className="field"><span>Motivo da perda</span><select name="motivo_perda" defaultValue=""><option value="">Escolha…</option>{Object.entries(MOTIVOS_PERDA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                  <label className="field"><span>Para qual concorrente</span><input name="concorrente" defaultValue={o.concorrente ?? ''} placeholder="Se souber" /></label>
+                  <label className="field full"><span>O que aconteceu</span><input name="motivo_detalhe" /></label>
+                </MostrarSe>
+                <MostrarSe campo="etapa" igual={['adiado']}>
+                  <label className="field"><span>Retomar em</span><CampoData name="data_retomada" min={hoje()} /></label>
+                  <label className="field"><span>Motivo</span><input name="motivo_detalhe" placeholder="Ex.: contrato atual vence em março" /></label>
+                </MostrarSe>
               </div>
               <p className="small faint">Cada etapa exige o mínimo dela: qualificar pede necessidade, faixa, cidade e decisor; perder pede o motivo.</p>
               <div className="actions"><Enviar className="btn">Mover</Enviar></div>
@@ -94,7 +104,7 @@ export default async function Oportunidade({ params }: { params: Promise<{ id: s
                 <label key={q.id} className={`field ${q.tipo === 'numero' || q.tipo === 'opcoes' ? '' : 'full'}`}><span>{q.rotulo}</span>
                   {q.tipo === 'opcoes'
                     ? <select name={q.id} defaultValue={diag[q.id] ?? ''} disabled={!pode}><option value="">—</option>{q.opcoes!.map((x) => <option key={x}>{x}</option>)}</select>
-                    : <input name={q.id} type={q.tipo === 'numero' ? 'number' : 'text'} defaultValue={diag[q.id] ?? ''} disabled={!pode} />}
+                    : <input name={q.id} type={q.tipo === 'numero' ? 'number' : 'text'} inputMode={q.tipo === 'numero' ? 'numeric' : undefined} defaultValue={diag[q.id] ?? ''} disabled={!pode} />}
                 </label>
               ))}
             </div>

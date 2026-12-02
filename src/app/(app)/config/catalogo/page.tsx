@@ -4,6 +4,7 @@ import { dinheiro } from '@/lib/formato';
 import { CATEGORIA, QUEM } from '@/lib/comercial';
 import { Aviso, Cabecalho } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CampoDinheiro } from '@/components/Campos';
 import { novoServico, salvarFaixas, salvarServico } from './actions';
 
 export const metadata = { title: 'Catálogo e preços' };
@@ -34,8 +35,8 @@ export default async function Catalogo() {
                 <tr key={i}>
                   <td><input name="min" type="number" min={1} defaultValue={f.vidas_min ?? ''} aria-label="De" /></td>
                   <td><input name="max" type="number" min={1} defaultValue={f.vidas_max ?? ''} placeholder="sem teto" aria-label="Até" /></td>
-                  <td><input name="valor" inputMode="decimal" defaultValue={f.valor === '' ? '' : String(f.valor)} aria-label="Valor da faixa" /></td>
-                  <td><input name="adicional" inputMode="decimal" defaultValue={f.valor_vida_adicional === '' ? '' : String(f.valor_vida_adicional)} aria-label="Valor por vida adicional" /></td>
+                  <td><CampoDinheiro name="valor" defaultValue={f.valor === '' ? '' : f.valor} aria-label="Valor da faixa" /></td>
+                  <td><CampoDinheiro name="adicional" defaultValue={f.valor_vida_adicional === '' ? '' : f.valor_vida_adicional} aria-label="Valor por vida adicional" /></td>
                 </tr>
               ))}
             </tbody>
@@ -58,8 +59,8 @@ export default async function Catalogo() {
                 <td colSpan={5}>
                   <AcaoForm action={salvarServico} inline>
                     <input type="hidden" name="id" value={s.id} />
-                    <input name="preco" inputMode="decimal" defaultValue={String(s.preco)} aria-label="Preço" style={{ width: 100 }} title={dinheiro(s.preco)} />
-                    <input name="custo" inputMode="decimal" defaultValue={String(s.custo)} aria-label="Custo" style={{ width: 100 }} />
+                    <span style={{ display: 'inline-block', width: 120 }}><CampoDinheiro name="preco" defaultValue={s.preco} aria-label="Preço" /></span>
+                    <span style={{ display: 'inline-block', width: 120 }}><CampoDinheiro name="custo" defaultValue={s.custo} aria-label="Custo" /></span>
                     <input name="prazo" type="number" defaultValue={s.prazo_dias ?? ''} aria-label="Prazo em dias" style={{ width: 80 }} />
                     <input name="ativo" type="checkbox" defaultChecked={s.ativo} aria-label="Ativo" style={{ width: 18, minHeight: 18 }} />
                     <Enviar className="btn sm">Salvar</Enviar>
@@ -76,8 +77,8 @@ export default async function Catalogo() {
             <label className="field"><span>Nome</span><input name="nome" required /></label>
             <label className="field"><span>Tipo</span><select name="categoria">{['avulso', 'adicional', 'incluido'].map((c) => <option key={c} value={c}>{CATEGORIA[c]}</option>)}</select></label>
             <label className="field"><span>Unidade de cobrança</span><input name="unidade" required placeholder="exame, visita, laudo" /></label>
-            <label className="field"><span>Preço</span><input name="preco" inputMode="decimal" required /></label>
-            <label className="field"><span>Custo</span><input name="custo" inputMode="decimal" /></label>
+            <label className="field"><span>Preço</span><CampoDinheiro name="preco" required /></label>
+            <label className="field"><span>Custo</span><CampoDinheiro name="custo" /></label>
             <label className="field"><span>Quem executa</span><select name="executor"><option value="fornecedor">Fornecedor</option><option value="isg">ISG</option></select></label>
             <label className="field"><span>Quem emite a nota</span><select name="emissor"><option value="fornecedor">Fornecedor</option><option value="isg">ISG</option></select></label>
             <label className="field"><span>Prazo (dias)</span><input name="prazo" type="number" /></label>

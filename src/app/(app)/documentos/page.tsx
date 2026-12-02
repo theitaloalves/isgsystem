@@ -1,9 +1,10 @@
 import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { br, hoje, somarDias } from '@/lib/formato';
-import { situacaoDoc, TIPOS_DOC } from '@/lib/documentos';
+import { situacaoDoc } from '@/lib/documentos';
 import { Pill } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CamposDocumento } from '@/components/CamposDocumento';
 import { salvarDocumento } from '../operacao-acoes';
 
 export const metadata = { title: 'Documentos e laudos' };
@@ -56,13 +57,9 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
       <AcaoForm action={salvarDocumento} className="card pad sec">
         <h2>Registrar documento</h2>
         <div className="form">
-          <label className="field"><span>Cliente</span><select name="cliente" required defaultValue={cliente ?? ''}>
-            <option value="" disabled>Escolha…</option>{(clientes ?? []).map((c) => <option key={c.id} value={c.id}>{c.nome_fantasia || c.nome}</option>)}</select></label>
-          <label className="field"><span>Tipo</span><select name="tipo" required>{TIPOS_DOC.map((t) => <option key={t}>{t}</option>)}</select></label>
-          <label className="field full"><span>Título</span><input name="titulo" required placeholder="PGR 2026 · Loja Centro" /></label>
-          <label className="field"><span>Emissão</span><input type="date" name="emissao" max={hoje()} /></label>
-          <label className="field"><span>Validade</span><input type="date" name="validade" /><small>PGR: revisão a cada 2 anos. PCMSO: anual, com o relatório.</small></label>
-          <label className="field"><span>Responsável técnico</span><input name="responsavel" placeholder="Nome e registro" /></label>
+          <CamposDocumento cliente={cliente} clientes={(clientes ?? []).map((c) => ({ valor: c.id, rotulo: c.nome_fantasia || c.nome }))} />
+          <label className="field"><span>Responsável técnico</span><input name="responsavel" placeholder="Nome e registro" list="responsaveis" />
+            <datalist id="responsaveis">{[...new Set((docs ?? []).map((d) => d.responsavel).filter(Boolean))].map((r) => <option key={r!} value={r!} />)}</datalist></label>
           <label className="field"><span>PDF</span><input type="file" name="arquivo" accept="application/pdf" /></label>
           {cliente && !!docs?.length && (
             <label className="field full"><span>Substitui um documento anterior?</span><select name="substitui" defaultValue="">

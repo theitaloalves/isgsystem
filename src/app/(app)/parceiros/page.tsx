@@ -3,6 +3,7 @@ import { supabaseServidor } from '@/lib/supabase/server';
 import { br, cnpj, dinheiro } from '@/lib/formato';
 import { Cabecalho, Pill, Stat } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CampoMascara } from '@/components/Campos';
 import { convidarParceiro, novoParceiro } from './actions';
 
 export const metadata = { title: 'Parceiros' };
@@ -75,7 +76,7 @@ export default async function Parceiros() {
           <p className="eyebrow">Novo parceiro</p>
           <div className="form">
             <label className="field"><span>Nome</span><input name="nome" required placeholder="Contabilidade, RH ou vendedor" /></label>
-            <label className="field"><span>CNPJ ou CPF</span><input name="documento" /></label>
+            <label className="field"><span>CNPJ ou CPF</span><CampoMascara tipo="doc" name="documento" autoComplete="off" /></label>
             <label className="field"><span>Cidade</span><input name="municipio" /></label>
           </div>
           <div className="actions"><Enviar className="btn">Cadastrar parceiro</Enviar></div>

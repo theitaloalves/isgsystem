@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { COMERCIAL, exigir } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { mensagemErro } from '@/lib/formato';
+import { falha, mensagemErro } from '@/lib/formato';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
 const txt = (d: FormData, k: string) => String(d.get(k) ?? '').trim();
@@ -40,6 +40,6 @@ export async function convidarParceiro(_: EstadoAcao, d: FormData): Promise<Esta
   }
   await admin.from('perfis').upsert({ id: userId, nome: org.nome, email }, { onConflict: 'id', ignoreDuplicates: true });
   const { error: e2 } = await supabase.from('vinculos').upsert({ usuario_id: userId, organizacao_id: parceiro, papel: 'parceiro_comercial' }, { onConflict: 'usuario_id,organizacao_id,papel' });
-  if (e2) return { erro: mensagemErro(e2) };
+  if (e2) return falha(e2);
   return { ok: `Convite enviado para ${email}.` };
 }

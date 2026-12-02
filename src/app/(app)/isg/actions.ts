@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
-import { mensagemErro } from '@/lib/formato';
+import { falha, mensagemErro } from '@/lib/formato';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { provedorESocial, type EventoParaEnvio } from '@/lib/esocial/provedor';
 import type { EstadoAcao } from '@/components/AcaoForm';
@@ -17,7 +17,7 @@ export async function gerarOS(_: EstadoAcao, dados: FormData): Promise<EstadoAca
     p_fornecedor: String(dados.get('fornecedor') ?? ''),
     p_prazo: String(dados.get('prazo') ?? '')
   });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg');
   redirect('/isg?ok=os');
 }
@@ -26,7 +26,7 @@ export async function devolverOS(_: EstadoAcao, dados: FormData): Promise<Estado
   await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_devolver_os', { p_os: String(dados.get('os') ?? ''), p_motivo: String(dados.get('motivo') ?? '') });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg');
   redirect('/isg?ok=devolvido');
 }
@@ -35,7 +35,7 @@ export async function confirmarASO(_: EstadoAcao, dados: FormData): Promise<Esta
   await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_confirmar_aso', { p_os: String(dados.get('os') ?? '') });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg');
   redirect('/isg/esocial?ok=conferido');
 }
@@ -44,7 +44,7 @@ export async function fecharTarefa(_: EstadoAcao, dados: FormData): Promise<Esta
   await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_fechar_tarefa', { p_tarefa: String(dados.get('tarefa') ?? '') });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg');
   return { ok: 'Registrado.' };
 }
@@ -94,7 +94,7 @@ export async function reabrirEvento(_: EstadoAcao, dados: FormData): Promise<Est
   await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('isg_reabrir_evento', { p_evento: String(dados.get('evento') ?? ''), p_payload: null });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg/esocial');
   return { ok: 'Evento pronto para transmitir de novo.' };
 }
@@ -110,7 +110,7 @@ export async function registrarAgendamento(_: EstadoAcao, dados: FormData): Prom
   const { error } = await supabase.rpc('isg_registrar_agendamento', {
     p_os: String(dados.get('os') ?? ''), p_data: String(dados.get('data') ?? ''), p_hora: h || null, p_canal: canal(dados)
   });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg');
   redirect('/isg?g=terceiros&ok=agendado');
 }
@@ -145,7 +145,7 @@ export async function lancarASO(_: EstadoAcao, dados: FormData): Promise<EstadoA
   });
   if (error) {
     if (caminho) await supabaseAdmin().storage.from('asos').remove([caminho]);
-    return { erro: mensagemErro(error) };
+    return falha(error);
   }
   revalidatePath('/isg');
   redirect('/isg?g=conferir&ok=aso');

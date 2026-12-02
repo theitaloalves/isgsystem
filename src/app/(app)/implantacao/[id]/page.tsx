@@ -6,6 +6,8 @@ import { supabaseServidor } from '@/lib/supabase/server';
 import { br, dinheiro, hoje } from '@/lib/formato';
 import { Aviso, Pill } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { ImportarFuncionarios } from '@/components/ImportarFuncionarios';
+import { CampoCNPJ } from '@/components/Campos';
 import { adicionarFuncao, atualizarContrato, concluirImplantacao, importarFuncionarios, ligarClinica, salvarUnidadeRapida } from '../../operacao-acoes';
 
 export const metadata = { title: 'Implantação' };
@@ -86,9 +88,9 @@ export default async function Implantacao({ params }: { params: Promise<{ id: st
           <AcaoForm action={salvarUnidadeRapida} className="form">
             <input type="hidden" name="cliente" value={cli} />
             <label className="field"><span>Nome da unidade</span><input name="nome" required placeholder="Loja Centro" /></label>
-            <label className="field"><span>CNPJ da unidade</span><input name="cnpj" inputMode="numeric" placeholder="Opcional" /></label>
-            <label className="field"><span>Endereço</span><input name="endereco" /></label>
-            <label className="field"><span>Município</span><input name="municipio" /></label>
+            <label className="field"><span>CNPJ da unidade</span><CampoCNPJ name="cnpj" preencher={{ endereco: 'endereco', municipio: 'municipio' }} /></label>
+            <label className="field full"><span>Endereço</span><input name="endereco" placeholder="Preenchido pelo CNPJ, se tiver" /></label>
+            <label className="field"><span>Cidade</span><input name="municipio" /></label>
             <div className="actions full"><Enviar className="btn">Incluir unidade</Enviar></div>
           </AcaoForm>
         )}
@@ -137,13 +139,7 @@ export default async function Implantacao({ params }: { params: Promise<{ id: st
 
       <Passo n={5} titulo="Funcionários" feito={passos.funcionarios} sub={trabs?.length ? `${trabs.length} cadastrado(s), ${ativos} ativo(s).` : 'Importe a lista atual. Com a data do último ASO, o sistema já calcula os periódicos.'}>
         {opera && (
-          <AcaoForm action={importarFuncionarios} className="sec">
-            <input type="hidden" name="cliente" value={cli} />
-            <p className="small muted">Copie as colunas do Excel (com o cabeçalho) e cole abaixo, ou envie um CSV. Colunas: <b>nome, cpf, função</b> e, se tiver, unidade, admissão, último ASO e celular. <a href="/modelo-funcionarios.csv" download>Baixar modelo</a></p>
-            <label className="field"><span>Lista colada do Excel</span><textarea name="texto" rows={6} placeholder={'nome\tcpf\tfunção\tunidade\tadmissão\túltimo aso\nMaria da Silva\t123.456.789-09\tAtendente\tLoja Centro\t15/03/2024\t10/03/2025'} /></label>
-            <label className="field"><span>Ou arquivo CSV</span><input type="file" name="arquivo" accept=".csv,text/csv,text/plain" /></label>
-            <div className="actions"><Enviar>Importar funcionários</Enviar></div>
-          </AcaoForm>
+          <ImportarFuncionarios cliente={cli} action={importarFuncionarios} />
         )}
       </Passo>
 

@@ -71,6 +71,17 @@ export function mensagemErro(e: { message?: string } | null | undefined): string
   return m;
 }
 
+const CAMPOS_ERRO: [RegExp, string][] = [
+  [/\bCPF\b/i, 'cpf'], [/\bCNPJ\b/i, 'cnpj'], [/e-?mail/i, 'email'], [/celular|telefone|whatsapp/i, 'celular'],
+  [/nascimento/i, 'nascimento'], [/validade/i, 'validade'], [/\bCRM\b/i, 'crm'], [/fun[çc][ãa]o/i, 'funcao'], [/unidade/i, 'unidade'],
+  [/nome/i, 'nome'], [/data/i, 'data'], [/valor|pre[çc]o/i, 'valor']
+];
+/** Erro do banco já com o campo provável, para o formulário destacar e levar o cursor até ele. */
+export function falha(e: { message?: string } | null | undefined): { erro: string; campo?: string } {
+  const erro = mensagemErro(e);
+  return { erro, campo: CAMPOS_ERRO.find(([r]) => r.test(erro))?.[1] };
+}
+
 export function dinheiro(v: number | string | null | undefined): string {
   return Number(v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }

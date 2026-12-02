@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { COMERCIAL, exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
-import { mensagemErro } from '@/lib/formato';
+import { falha, mensagemErro } from '@/lib/formato';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
 const txt = (d: FormData, k: string) => String(d.get(k) ?? '').trim();
@@ -20,7 +20,7 @@ export async function salvarEmpresa(_: EstadoAcao, d: FormData): Promise<EstadoA
   const novoGrupo = txt(d, 'novo_grupo');
   if (novoGrupo) {
     const { data, error } = await supabase.from('grupos_economicos').insert({ nome: novoGrupo, decisao: txt(d, 'decisao') || 'centralizada' }).select('id').single();
-    if (error) return { erro: mensagemErro(error) };
+    if (error) return falha(error);
     grupo = data.id;
   }
   const grau = txt(d, 'grau_risco');
@@ -52,7 +52,7 @@ export async function salvarUnidade(_: EstadoAcao, d: FormData): Promise<EstadoA
   };
   if (!reg.nome) return { erro: 'Dê um nome à unidade.' };
   const { error } = id ? await supabase.from('unidades').update(reg).eq('id', id) : await supabase.from('unidades').insert(reg);
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath(`/cadastro/empresas/${empresa}`);
   return { ok: id ? 'Unidade atualizada.' : 'Unidade cadastrada.' };
 }
@@ -69,10 +69,10 @@ export async function salvarContato(_: EstadoAcao, d: FormData): Promise<EstadoA
     nome: txt(d, 'nome'), cargo: nul(txt(d, 'cargo')), email: nul(txt(d, 'email')), telefone: nul(txt(d, 'telefone')),
     canal_preferido: nul(txt(d, 'canal')), consentimento_lgpd: lgpd, consentimento_em: lgpd ? new Date().toISOString() : null
   }).select('id').single();
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   const unidade = nul(txt(d, 'unidade'));
   const { error: e2 } = await supabase.from('contato_vinculos').insert(papeis.map((p) => ({ contato_id: c.id, organizacao_id: empresa, unidade_id: unidade, papel: p })));
-  if (e2) return { erro: mensagemErro(e2) };
+  if (e2) return falha(e2);
   revalidatePath(`/cadastro/empresas/${empresa}`);
   return { ok: 'Contato cadastrado.' };
 }
@@ -82,7 +82,7 @@ export async function salvarFornecedor(_: EstadoAcao, d: FormData): Promise<Esta
   const supabase = await supabaseServidor();
   const doc = digitos(txt(d, 'cnpj'));
   if (doc.length !== 14) return { erro: 'Cada CNPJ do fornecedor tem registro próprio: informe os 14 números.' };
-  const lista = (k: string) => txt(d, k).split(',').map((x) => x.trim()).filter(Boolean);
+  const lista = (k: string) => d.getAll(k).flatMap((v) => String(v).split(',')).map((x) => x.trim()).filter(Boolean);
   const { error } = await supabase.from('organizacoes').insert({
     tipo: 'fornecedor', nome: txt(d, 'nome'), cnpj: doc, municipio: nul(txt(d, 'municipio')), uf: nul(txt(d, 'uf').toUpperCase()),
     servicos: lista('servicos'), regioes: lista('regioes'), prazos_acordados: nul(txt(d, 'prazos')), contrato_situacao: nul(txt(d, 'situacao'))
@@ -96,7 +96,7 @@ export async function atribuirCliente(_: EstadoAcao, d: FormData): Promise<Estad
   await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.from('atribuicoes').upsert({ fornecedor_id: txt(d, 'fornecedor'), cliente_id: txt(d, 'cliente'), ativo: true });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/cadastro/fornecedores');
   return { ok: 'Cliente atribuído ao fornecedor.' };
 }

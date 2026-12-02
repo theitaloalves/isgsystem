@@ -5,8 +5,9 @@ import { revalidatePath } from 'next/cache';
 import { COMERCIAL, exigir, OPERACAO, type Papel } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { mensagemErro } from '@/lib/formato';
+import { falha, mensagemErro } from '@/lib/formato';
 import { lerPlanilha } from '@/lib/planilha';
+import { numeroBR } from '@/lib/mascaras';
 import { origem } from '@/lib/origem';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
@@ -22,7 +23,7 @@ export async function criarContrato(_: EstadoAcao, d: FormData): Promise<EstadoA
   const { data, error } = await supabase.rpc('isg_criar_contrato', {
     p_prop: txt(d, 'proposta'), p_inicio: txt(d, 'inicio'), p_dia: Number(txt(d, 'dia') || 10), p_vigencia: Number(txt(d, 'vigencia') || 12)
   });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg');
   redirect(`/implantacao/${data}`);
 }
@@ -37,7 +38,7 @@ export async function atualizarContrato(_: EstadoAcao, d: FormData): Promise<Est
   if (d.has('observacoes')) dados.observacoes = txt(d, 'observacoes');
   const id = txt(d, 'contrato');
   const { error } = await supabase.rpc('isg_atualizar_contrato', { p_contrato: id, p_dados: dados });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath(`/implantacao/${id}`);
   return { ok: 'Salvo.' };
 }
@@ -47,7 +48,7 @@ export async function concluirImplantacao(_: EstadoAcao, d: FormData): Promise<E
   const supabase = await supabaseServidor();
   const id = txt(d, 'contrato');
   const { error } = await supabase.rpc('isg_concluir_implantacao', { p_contrato: id });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/implantacao');
   revalidatePath(`/implantacao/${id}`);
   return { ok: 'Implantação concluída. O cliente está ativo.' };
@@ -61,7 +62,7 @@ export async function adicionarFuncao(_: EstadoAcao, d: FormData): Promise<Estad
   if (!modelos.length) return { erro: 'Marque ao menos uma função.' };
   for (const m of modelos) {
     const { error } = await supabase.rpc('copiar_funcao_modelo', { p_cliente: cliente, p_modelo: m });
-    if (error) return { erro: mensagemErro(error) };
+    if (error) return falha(error);
   }
   revalidatePath(`/implantacao`, 'layout');
   return { ok: `${modelos.length} função(ões) incluída(s), com riscos, exames, treinamentos e EPIs do modelo.` };
@@ -75,7 +76,7 @@ export async function salvarUnidadeRapida(_: EstadoAcao, d: FormData): Promise<E
   const doc = txt(d, 'cnpj').replace(/\D/g, '');
   if (doc && doc.length !== 14) return { erro: 'CNPJ da unidade precisa ter 14 números.' };
   const { error } = await supabase.from('unidades').insert({ cliente_id: txt(d, 'cliente'), nome, endereco: nul(txt(d, 'endereco')), cnpj: nul(doc), municipio: nul(txt(d, 'municipio')) });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath(`/implantacao`, 'layout');
   return { ok: 'Unidade cadastrada.' };
 }
@@ -84,7 +85,7 @@ export async function ligarClinica(_: EstadoAcao, d: FormData): Promise<EstadoAc
   await exigir(...OPERACAO);
   const supabase = await supabaseServidor();
   const { error } = await supabase.from('atribuicoes').upsert({ fornecedor_id: txt(d, 'fornecedor'), cliente_id: txt(d, 'cliente'), ativo: true });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath(`/implantacao`, 'layout');
   return { ok: 'Clínica ligada ao cliente.' };
 }
@@ -102,13 +103,14 @@ export async function importarFuncionarios(_: EstadoAcao, d: FormData): Promise<
   const { linhas, erro } = lerPlanilha(texto);
   if (erro) return { erro };
   const supabase = await supabaseServidor();
-  const { data, error } = await supabase.rpc('isg_importar_trabalhadores', { p_cliente: txt(d, 'cliente'), p_linhas: linhas });
-  if (error) return { erro: mensagemErro(error) };
-  const r = data as { criados: number; erros: { linha: number; nome: string; motivo: string }[] };
+  const simular = txt(d, 'modo') !== 'importar';
+  const { data, error } = await supabase.rpc('isg_importar_trabalhadores', { p_cliente: txt(d, 'cliente'), p_linhas: linhas, p_simular: simular });
+  if (error) return falha(error);
+  const r = data as { criados: number; erros: { linha: number; nome: string; motivo: string }[]; ok: { linha: number; nome: string; funcao: string; ultimo_aso: string | null }[] };
+  if (simular) return { previa: r };
   revalidatePath(`/implantacao`, 'layout');
   if (!r.erros.length) return { ok: `${r.criados} funcionário(s) importado(s).` };
-  const lista = r.erros.slice(0, 12).map((e) => `linha ${e.linha + 1}${e.nome ? ` (${e.nome})` : ''}: ${e.motivo}`).join('; ');
-  return { erro: `${r.criados} importado(s). ${r.erros.length} não entraram — ${lista}${r.erros.length > 12 ? '…' : ''}. Corrija só essas linhas e importe de novo.` };
+  return { ok: `${r.criados} importado(s). ${r.erros.length} ficaram de fora: corrija essas linhas e importe só elas de novo.` };
 }
 
 // ---------------- Admissão lançada pela ISG ----------------
@@ -119,7 +121,7 @@ export async function isgAdmitir(_: EstadoAcao, d: FormData): Promise<EstadoAcao
     p_cliente: txt(d, 'cliente'), p_nome: txt(d, 'nome'), p_cpf: txt(d, 'cpf'), p_celular: txt(d, 'celular'),
     p_unidade: nul(txt(d, 'unidade')), p_funcao: txt(d, 'funcao'), p_inicio: txt(d, 'inicio'), p_canal: txt(d, 'canal')
   });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/isg');
   return { ok: 'Admissão lançada. Mande este link ao funcionário (ou ao RH) para o pré-cadastro.', link: `${await origem()}/f/${(data as { token: string }).token}` };
 }
@@ -146,7 +148,7 @@ export async function desligar(_: EstadoAcao, d: FormData): Promise<EstadoAcao> 
   const s = await exigir(...OPERACAO, 'cliente_rh', 'cliente_dono');
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('rh_pedir_desligamento', { p_trab: txt(d, 'trabalhador'), p_data: txt(d, 'data'), p_motivo: txt(d, 'motivo') });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath(OPERACAO.includes(s.ativo.papel) ? '/trabalhadores' : '/cliente/funcionarios');
   return { ok: 'Desligamento pedido. A ISG agenda o exame demissional e cuida do eSocial.' };
 }
@@ -174,7 +176,7 @@ export async function salvarDocumento(_: EstadoAcao, d: FormData): Promise<Estad
   });
   if (error) {
     if (caminho) await supabaseAdmin().storage.from('documentos').remove([caminho]);
-    return { erro: mensagemErro(error) };
+    return falha(error);
   }
   revalidatePath('/documentos');
   return { ok: 'Documento registrado.' };
@@ -186,7 +188,7 @@ export async function gerarFaturas(_: EstadoAcao, d: FormData): Promise<EstadoAc
   const supabase = await supabaseServidor();
   const comp = txt(d, 'competencia');
   const { data, error } = await supabase.rpc('isg_gerar_faturas', { p_competencia: `${comp}-01` });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/financeiro');
   return data ? { ok: `${data} fatura(s) gerada(s).` } : { ok: 'Nenhuma fatura nova: todos os contratos já têm fatura neste mês.' };
 }
@@ -194,11 +196,11 @@ export async function gerarFaturas(_: EstadoAcao, d: FormData): Promise<EstadoAc
 export async function itemFatura(_: EstadoAcao, d: FormData): Promise<EstadoAcao> {
   await exigir(...FINANCEIRO);
   const supabase = await supabaseServidor();
-  const valor = Number(txt(d, 'valor').replace(/\./g, '').replace(',', '.'));
-  if (!Number.isFinite(valor)) return { erro: 'Valor inválido.' };
+  const valor = numeroBR(txt(d, 'valor'));
+  if (!Number.isFinite(valor)) return { erro: 'Valor inválido.', campo: 'valor' };
   const id = txt(d, 'fatura');
   const { error } = await supabase.rpc('isg_fatura_item', { p_fatura: id, p_descricao: txt(d, 'descricao'), p_valor: valor, p_quantidade: Number(txt(d, 'quantidade') || 1) });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath(`/financeiro/${id}`);
   return { ok: 'Item incluído.' };
 }
@@ -208,7 +210,7 @@ export async function statusFatura(_: EstadoAcao, d: FormData): Promise<EstadoAc
   const supabase = await supabaseServidor();
   const id = txt(d, 'fatura');
   const { error } = await supabase.rpc('isg_fatura_status', { p_fatura: id, p_status: txt(d, 'status'), p_data: nul(txt(d, 'data')) });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/financeiro');
   revalidatePath(`/financeiro/${id}`);
   return { ok: 'Situação atualizada.' };

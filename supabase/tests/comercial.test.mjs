@@ -120,6 +120,13 @@ await erro(as(U.adm, `select isg_criar_contrato($1,current_date,10::smallint,12:
 await erro(as(U.adm, `select isg_concluir_implantacao($1)`, [ctr]), 'Implantação não conclui sem função e clínica');
 await as(U.adm, `select copiar_funcao_modelo($1,'atendente')`, [orgi]);
 await as(U.adm, `insert into atribuicoes (fornecedor_id, cliente_id) values ($1,$2)`, [F, orgi]);
+const linhasImp = [
+  { nome: 'Ana Lima', cpf: '529.982.247-25', funcao: 'atendente', ultimo_aso: new Date(Date.now() - 710 * 864e5).toISOString().slice(0, 10) },
+  { nome: 'Bia Reis', cpf: '123', funcao: 'Atendente' },
+  { nome: 'Caio Melo', cpf: '111.444.777-35', funcao: 'Piloto' },
+  { nome: 'Davi Cruz', cpf: '935.411.347-80', funcao: 'Atendente' }];
+const sim = one(await as(U.adm, `select isg_importar_trabalhadores($1,$2,true) r`, [orgi, JSON.stringify(linhasImp)])).r;
+ok(sim.simulacao && sim.criados === 2 && sim.ok.length === 2 && (await as(U.adm, `select * from trabalhadores where cliente_id=$1`, [orgi])).length === 0, 'Prévia da importação mostra o resultado sem gravar nada');
 const imp = one(await as(U.adm, `select isg_importar_trabalhadores($1,$2) r`, [orgi, JSON.stringify([
   { nome: 'Ana Lima', cpf: '529.982.247-25', funcao: 'atendente', ultimo_aso: new Date(Date.now() - 710 * 864e5).toISOString().slice(0, 10) },
   { nome: 'Bia Reis', cpf: '123', funcao: 'Atendente' },

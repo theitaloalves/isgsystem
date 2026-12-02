@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { exigir, OPERACAO } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
-import { hoje, somarDias } from '@/lib/formato';
 import { Aviso } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CamposAdmissao } from '@/components/CamposAdmissao';
+import { SelectEnvia } from '@/components/Campos';
 import { isgAdmitir } from '../../operacao-acoes';
 
 export const metadata = { title: 'Lançar admissão' };
@@ -15,7 +16,7 @@ export default async function IsgAdmitir({ searchParams }: { searchParams: Promi
   const { data: clientes } = await supabase.from('organizacoes').select('id, nome, nome_fantasia').eq('tipo', 'cliente').eq('status_conta', 'cliente').order('nome');
   const [{ data: unidades }, { data: funcoes }] = cliente ? await Promise.all([
     supabase.from('unidades').select('id, nome').eq('cliente_id', cliente).eq('ativo', true).order('nome'),
-    supabase.from('funcoes').select('id, nome').eq('cliente_id', cliente).eq('ativo', true).order('nome')
+    supabase.from('funcoes').select('id, nome, funcao_exames(exame)').eq('cliente_id', cliente).eq('ativo', true).order('nome')
   ]) : [{ data: [] }, { data: [] }];
   const escolhido = (clientes ?? []).find((c) => c.id === cliente);
 
@@ -28,11 +29,11 @@ export default async function IsgAdmitir({ searchParams }: { searchParams: Promi
 
       <form className="card pad filtros" method="get">
         <label className="field" style={{ flex: '1 1 260px' }}><span>Cliente</span>
-          <select name="cliente" defaultValue={cliente ?? ''} required>
+          <SelectEnvia name="cliente" defaultValue={cliente ?? ''} required>
             <option value="" disabled>Escolha o cliente…</option>
             {(clientes ?? []).map((c) => <option key={c.id} value={c.id}>{c.nome_fantasia || c.nome}</option>)}
-          </select></label>
-        <button className="btn" type="submit" style={{ alignSelf: 'flex-end' }}>Continuar</button>
+          </SelectEnvia></label>
+        <noscript><button className="btn" type="submit">Continuar</button></noscript>
       </form>
 
       {escolhido && (!funcoes?.length ? (
@@ -41,13 +42,9 @@ export default async function IsgAdmitir({ searchParams }: { searchParams: Promi
         <AcaoForm action={isgAdmitir} className="card pad sec">
           <input type="hidden" name="cliente" value={escolhido.id} />
           <h2>{escolhido.nome_fantasia || escolhido.nome}</h2>
+          <CamposAdmissao cliente={escolhido.id} unidades={unidades ?? []} celularObrigatorio={false}
+            funcoes={(funcoes ?? []).map((f) => ({ id: f.id, nome: f.nome, exames: ((f as { funcao_exames?: { exame: string }[] }).funcao_exames ?? []).map((e) => e.exame) }))} />
           <div className="form">
-            <label className="field"><span>Nome completo</span><input name="nome" required autoComplete="off" /></label>
-            <label className="field"><span>CPF</span><input name="cpf" required inputMode="numeric" placeholder="000.000.000-00" /></label>
-            <label className="field"><span>Celular com WhatsApp</span><input name="celular" inputMode="tel" placeholder="(21) 9 0000-0000" /></label>
-            <label className="field"><span>Unidade</span><select name="unidade">{(unidades ?? []).map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}</select></label>
-            <label className="field"><span>Função</span><select name="funcao" required>{(funcoes ?? []).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
-            <label className="field"><span>Primeiro dia de trabalho</span><input type="date" name="inicio" required defaultValue={somarDias(hoje(), 7)} /></label>
             <label className="field full"><span>Como o RH pediu</span><input name="canal" list="canais-adm" required defaultValue="WhatsApp" />
               <datalist id="canais-adm"><option value="WhatsApp" /><option value="E-mail" /><option value="Telefone" /></datalist>
               <small>Fica no histórico do pedido, que o RH também vê.</small></label>

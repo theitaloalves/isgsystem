@@ -6,6 +6,7 @@ import { br, dinheiro, hoje, somarDias } from '@/lib/formato';
 import { CATEGORIA, QUEM, STATUS_PROPOSTA } from '@/lib/comercial';
 import { Aviso, Cabecalho, Pill, Stat } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CampoDinheiro } from '@/components/Campos';
 import { adicionarItem, decidir, definirProposta, enviarProposta, novaVersao, removerItem } from '../../actions';
 
 export const metadata = { title: 'Proposta' };
@@ -55,7 +56,7 @@ export default async function Proposta({ params }: { params: Promise<{ id: strin
           <input type="hidden" name="proposta" value={id} />
           <p className="eyebrow">Escopo</p>
           <div className="form">
-            <label className="field"><span>Nº de vidas</span><input name="vidas" type="number" min={1} required defaultValue={p.vidas || ''} /><small>Define a faixa da mensalidade</small></label>
+            <label className="field"><span>Nº de vidas</span><input name="vidas" type="number" inputMode="numeric" min={1} required defaultValue={p.vidas || ''} /><small>Define a faixa da mensalidade</small></label>
             <label className="field"><span>Validade</span><input name="validade" type="date" required defaultValue={p.validade ?? somarDias(hoje(), 15)} min={hoje()} /></label>
             <fieldset className="field full" style={{ border: 0, padding: 0, margin: 0 }}><span>Unidades cobertas</span>
               {(unis ?? []).map((u) => (
@@ -99,7 +100,7 @@ export default async function Proposta({ params }: { params: Promise<{ id: strin
             <div className="form" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
               <label className="field"><span>Serviço</span><select name="servico" required>{(catalogo ?? []).map((c) => <option key={c.id} value={c.id}>{c.nome} · {dinheiro(c.preco)}/{c.unidade_cobranca}</option>)}</select></label>
               <label className="field"><span>Quantidade</span><input name="quantidade" inputMode="decimal" defaultValue="1" required /></label>
-              <label className="field"><span>Preço negociado</span><input name="preco" inputMode="decimal" placeholder="Tabela" /></label>
+              <label className="field"><span>Preço negociado</span><CampoDinheiro name="preco" placeholder="Deixe vazio para usar a tabela" /></label>
               <div className="field" style={{ justifyContent: 'flex-end' }}><Enviar className="btn">Adicionar</Enviar></div>
             </div>
           </AcaoForm>

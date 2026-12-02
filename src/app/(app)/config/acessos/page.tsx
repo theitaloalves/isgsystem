@@ -3,6 +3,7 @@ import { supabaseServidor } from '@/lib/supabase/server';
 import { br } from '@/lib/formato';
 import { Pill } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CamposAcesso } from '@/components/CamposAcesso';
 import { criarAcesso, novaSenha, revogarAcesso, zerarDoisFatores } from './actions';
 
 export const metadata = { title: 'Usuários e acessos' };
@@ -42,21 +43,9 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
       <AcaoForm action={criarAcesso} className="card pad sec">
         <h2>Dar acesso a alguém</h2>
         <div className="form">
-          <label className="field"><span>Nome</span><input name="nome" required autoComplete="off" /></label>
-          <label className="field"><span>E-mail</span><input name="email" type="email" required autoComplete="off" /></label>
-          <label className="field"><span>Tipo de acesso</span>
-            <select name="papel" required defaultValue="">
-              <option value="" disabled>Escolha…</option>
-              {GRUPOS_PAPEL.map(([g, ps]) => <optgroup key={g} label={g}>{ps.map((p) => <option key={p} value={p}>{NOME_PAPEL[p]}</option>)}</optgroup>)}
-            </select></label>
-          <label className="field"><span>Empresa</span>
-            <select name="org" required defaultValue="">
-              <option value="" disabled>Escolha…</option>
-              {Object.entries(TIPO).map(([t, rot]) => {
-                const os = empresas.filter((o) => o.tipo === t);
-                return os.length ? <optgroup key={t} label={rot}>{os.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</optgroup> : null;
-              })}
-            </select><small>O tipo de acesso precisa combinar com a empresa: RH com cliente, médico com clínica.</small></label>
+          <label className="field"><span>Nome</span><input name="nome" required autoComplete="off" autoCapitalize="words" /></label>
+          <label className="field"><span>E-mail</span><input name="email" type="email" required autoComplete="off" inputMode="email" autoCapitalize="none" /></label>
+          <CamposAcesso grupos={GRUPOS_PAPEL} nomes={NOME_PAPEL} orgs={empresas.map((o) => ({ id: o.id, nome: o.nome, tipo: o.tipo }))} />
         </div>
         <div className="actions"><Enviar>Criar acesso</Enviar></div>
       </AcaoForm>

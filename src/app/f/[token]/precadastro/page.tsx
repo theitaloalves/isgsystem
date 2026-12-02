@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CampoCEP, CampoData } from '@/components/Campos';
 import { carregarResumo, TelaErro } from '../comum';
 import { enviarPrecadastro } from '../actions';
 
@@ -20,14 +21,24 @@ export default async function Precadastro({ params }: { params: Promise<{ token:
         <p className="small muted">{r.empresa} informou estes dados. Complete o resto.</p>
         <AcaoForm action={enviarPrecadastro} className="sec">
           <input type="hidden" name="token" value={token} />
-          <label className="field"><span>Nome completo</span><input name="nome" defaultValue={r.nome} required /></label>
+          <label className="field"><span>Nome completo</span><input name="nome" defaultValue={r.nome} required autoComplete="name" autoCapitalize="words" /></label>
           <label className="field"><span>CPF</span><input value={`***.***.***-${r.cpf_final}`} readOnly /></label>
-          <label className="field"><span>Data de nascimento</span><input type="date" name="nascimento" required /></label>
-          <label className="field"><span>CEP</span><input name="cep" inputMode="numeric" required /></label>
-          <label className="field"><span>Endereço</span><input name="endereco" required autoComplete="street-address" /></label>
+          <label className="field"><span>Data de nascimento</span><CampoData name="nascimento" required max={new Date().toISOString().slice(0, 10)} />
+            <small>Só números: o sistema coloca as barras.</small></label>
+          <label className="field"><span>CEP</span><CampoCEP name="cep" required preencher={{ endereco: 'endereco', municipio: 'cidade', numero: 'numero' }} /></label>
+          <label className="field"><span>Rua e bairro</span><input name="endereco" required autoComplete="street-address" placeholder="Preenchido pelo CEP" /></label>
+          <div className="form" style={{ gridTemplateColumns: '1fr 1.4fr' }}>
+            <label className="field"><span>Número</span><input name="numero" required inputMode="numeric" placeholder="Ex.: 120" /></label>
+            <label className="field"><span>Complemento</span><input name="complemento" placeholder="Apto, bloco… (se tiver)" /></label>
+          </div>
+          <input type="hidden" name="cidade" />
           <div className="card pad sec" style={{ padding: 12 }}>
             <span className="small muted">Sua função</span><b>{r.funcao}</b>
-            <label className="field"><span>Está correto?</span><select name="funcao_ok"><option value="sim">Sim</option><option value="nao">Não, avisar o RH</option></select></label>
+            <span className="small">Está correto?</span>
+            <div className="escolha">
+              <label><input type="radio" name="funcao_ok" value="sim" defaultChecked /> Sim, está certo</label>
+              <label><input type="radio" name="funcao_ok" value="nao" /> Não, avisar o RH</label>
+            </div>
           </div>
           <Enviar className="btn pri block">Enviar</Enviar>
         </AcaoForm>

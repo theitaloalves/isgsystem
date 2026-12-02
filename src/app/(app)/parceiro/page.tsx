@@ -3,6 +3,7 @@ import { supabaseServidor } from '@/lib/supabase/server';
 import { br, dinheiro } from '@/lib/formato';
 import { Cabecalho, Pill, Stat } from '@/components/ui';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CampoCNPJ, CampoMascara } from '@/components/Campos';
 import { indicar } from './actions';
 
 export const metadata = { title: 'Minhas indicações' };
@@ -30,10 +31,10 @@ export default async function Parceiro() {
       <AcaoForm action={indicar} className="card pad sec">
         <p className="eyebrow">Registrar indicação</p>
         <div className="form">
+          <label className="field"><span>CNPJ da empresa indicada</span><CampoCNPJ name="cnpj" required preencher={{ nome: 'empresa', municipio: 'cidade' }} /></label>
           <label className="field"><span>Empresa</span><input name="empresa" required /></label>
-          <label className="field"><span>CNPJ</span><input name="cnpj" required inputMode="numeric" /></label>
           <label className="field"><span>Contato na empresa</span><input name="contato_nome" /></label>
-          <label className="field"><span>Telefone do contato</span><input name="contato_telefone" inputMode="tel" /></label>
+          <label className="field"><span>WhatsApp do contato</span><CampoMascara tipo="telefone" name="contato_telefone" autoComplete="off" /></label>
           <label className="field"><span>Cidade</span><input name="cidade" /></label>
           <label className="field"><span>Observação</span><input name="observacao" placeholder="Ex.: troca de fornecedor em março" /></label>
         </div>

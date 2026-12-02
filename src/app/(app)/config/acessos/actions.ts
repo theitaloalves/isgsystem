@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { exigir } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { mensagemErro } from '@/lib/formato';
+import { falha } from '@/lib/formato';
 import { senhaProvisoria } from '@/lib/senha';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
@@ -24,13 +24,13 @@ export async function criarAcesso(_: EstadoAcao, d: FormData): Promise<EstadoAca
   const nome = String(d.get('nome') ?? '').trim();
   const papel = String(d.get('papel') ?? '');
   const orgFinal = String(d.get('org') ?? '');
-  if (!EMAIL.test(email)) return { erro: 'Confira o e-mail.' };
-  if (!nome) return { erro: 'Informe o nome da pessoa.' };
-  if (!papel || !orgFinal) return { erro: 'Escolha o tipo de acesso e a empresa.' };
+  if (!EMAIL.test(email)) return { erro: 'Confira o e-mail.', campo: 'email' };
+  if (!nome) return { erro: 'Informe o nome da pessoa.', campo: 'nome' };
+  if (!papel || !orgFinal) return { erro: 'Escolha o tipo de acesso e a empresa.', campo: papel ? 'org' : 'papel' };
   try {
     const supabase = await confirmarAdmin();
     const { data: existente, error: e0 } = await supabase.rpc('admin_usuario_por_email', { p_email: email });
-    if (e0) return { erro: mensagemErro(e0) };
+    if (e0) return falha(e0);
     let id = existente as string | null;
     let senha: string | undefined;
     if (!id) {
@@ -42,7 +42,7 @@ export async function criarAcesso(_: EstadoAcao, d: FormData): Promise<EstadoAca
     const { error } = await supabase.rpc('admin_conceder_acesso', { p_usuario: id, p_nome: nome, p_email: email, p_papel: papel, p_org: orgFinal });
     if (error) {
       if (senha) await supabaseAdmin().auth.admin.deleteUser(id);
-      return { erro: mensagemErro(error) };
+      return falha(error);
     }
     revalidatePath('/config/acessos');
     return senha
@@ -57,7 +57,7 @@ export async function revogarAcesso(_: EstadoAcao, d: FormData): Promise<EstadoA
   await exigir('isg_admin');
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('admin_revogar_acesso', { p_vinculo: String(d.get('vinculo') ?? '') });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/config/acessos');
   return { ok: 'Acesso retirado.' };
 }

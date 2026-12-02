@@ -5,6 +5,7 @@ import { supabaseServidor } from '@/lib/supabase/server';
 import { br, cnpj, dinheiro, hoje } from '@/lib/formato';
 import { SituacaoFatura } from '@/components/SituacaoFatura';
 import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { CampoDinheiro } from '@/components/Campos';
 import { BotaoImprimir } from '@/components/BotaoImprimir';
 import { itemFatura, statusFatura } from '../../operacao-acoes';
 
@@ -57,9 +58,10 @@ export default async function Fatura({ params }: { params: Promise<{ id: string 
           <AcaoForm action={itemFatura} className="card pad sec">
             <h2>Incluir item avulso</h2>
             <input type="hidden" name="fatura" value={f.id} />
-            <label className="field"><span>Descrição</span><input name="descricao" required placeholder="Visita técnica extra" /></label>
+            <label className="field"><span>Descrição</span><input name="descricao" required placeholder="Visita técnica extra" list="itens-avulsos" />
+              <datalist id="itens-avulsos">{['Visita técnica extra', 'Treinamento', 'Laudo avulso', 'Exame complementar', 'Taxa de deslocamento'].map((x) => <option key={x} value={x} />)}</datalist></label>
             <div className="form">
-              <label className="field"><span>Valor unitário (R$)</span><input name="valor" required inputMode="decimal" placeholder="350,00" /></label>
+              <label className="field"><span>Valor unitário</span><CampoDinheiro name="valor" required /></label>
               <label className="field"><span>Quantidade</span><input name="quantidade" type="number" min={1} step="1" defaultValue={1} /></label>
             </div>
             <Enviar className="btn">Incluir</Enviar>

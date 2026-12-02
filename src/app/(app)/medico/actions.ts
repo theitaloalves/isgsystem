@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { exigir } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { mensagemErro } from '@/lib/formato';
+import { falha } from '@/lib/formato';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
 const MAX = 10 * 1024 * 1024;
@@ -47,7 +47,7 @@ export async function registrarASO(_: EstadoAcao, dados: FormData): Promise<Esta
   });
   if (error) {
     if (caminho) await supabaseAdmin().storage.from('asos').remove([caminho]);
-    return { erro: mensagemErro(error) };
+    return falha(error);
   }
   revalidatePath('/medico');
   redirect('/medico?ok=1');

@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { exigir } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
-import { mensagemErro } from '@/lib/formato';
+import { falha } from '@/lib/formato';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
 async function origem() {
@@ -25,7 +25,7 @@ export async function admitir(_: EstadoAcao, dados: FormData): Promise<EstadoAca
     p_funcao: String(dados.get('funcao') ?? ''),
     p_inicio: String(dados.get('inicio') ?? '')
   });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/cliente');
   return { ok: 'Pedido de admissão criado.', link: `${await origem()}/f/${(data as { token: string }).token}` };
 }
@@ -34,7 +34,7 @@ export async function novoLink(_: EstadoAcao, dados: FormData): Promise<EstadoAc
   await exigir('cliente_rh', 'cliente_dono');
   const supabase = await supabaseServidor();
   const { data, error } = await supabase.rpc('rh_novo_link', { p_trabalhador: String(dados.get('trabalhador') ?? '') });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   return { ok: 'Novo link gerado.', link: `${await origem()}/f/${data as string}` };
 }
 
@@ -42,7 +42,7 @@ export async function confirmarExame(_: EstadoAcao, dados: FormData): Promise<Es
   await exigir('cliente_rh', 'cliente_dono');
   const supabase = await supabaseServidor();
   const { error } = await supabase.rpc('rh_confirmar_exame', { p_os: String(dados.get('os') ?? '') });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/cliente');
   return { ok: 'Presença confirmada.' };
 }

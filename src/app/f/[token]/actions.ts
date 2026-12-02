@@ -11,10 +11,10 @@ export async function enviarPrecadastro(_: EstadoAcao, dados: FormData): Promise
     p_nome: String(dados.get('nome') ?? ''),
     p_nascimento: String(dados.get('nascimento') ?? '') || null,
     p_cep: String(dados.get('cep') ?? ''),
-    p_endereco: String(dados.get('endereco') ?? ''),
+    p_endereco: [String(dados.get('endereco') ?? '').replace(/,\s*$/, ''), [String(dados.get('numero') ?? '').trim(), String(dados.get('complemento') ?? '').trim()].filter(Boolean).join(' - '), String(dados.get('cidade') ?? '').trim()].filter(Boolean).join(', '),
     p_funcao_ok: dados.get('funcao_ok') === 'sim'
   });
-  if (error) return { erro: error.message };
+  if (error) return { erro: error.message, campo: /nascimento/i.test(error.message) ? 'nascimento' : /cep/i.test(error.message) ? 'cep' : undefined };
   redirect(`/f/${token}`);
 }
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { exigir } from '@/lib/sessao';
 import { supabaseServidor } from '@/lib/supabase/server';
-import { mensagemErro } from '@/lib/formato';
+import { falha } from '@/lib/formato';
 import type { EstadoAcao } from '@/components/AcaoForm';
 
 export async function agendar(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
@@ -15,7 +15,7 @@ export async function agendar(_: EstadoAcao, dados: FormData): Promise<EstadoAca
     p_data: String(dados.get('data') ?? ''),
     p_hora: String(dados.get('hora') ?? '')
   });
-  if (error) return { erro: mensagemErro(error) };
+  if (error) return falha(error);
   revalidatePath('/fornecedor');
   return { ok: 'Agendado. O funcionário vê a data no link dele.' };
 }
