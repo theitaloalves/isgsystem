@@ -35,7 +35,7 @@ export default async function Conferir({ params }: { params: Promise<{ id: strin
   return (
     <div className="wrap">
       <Cabecalho titulo={`Conferir ASO · ${(o.trabalhador as unknown as { nome: string }).nome}`} sub={`${(o.cliente as unknown as { nome: string }).nome} · OS ${o.numero}`}
-        voltar={<Link className="btn sm ghost" href="/isg">← Fila de ações</Link>} />
+        voltar={<Link className="btn sm ghost" href={`/isg/os/${id}`}>← Ordem de serviço</Link>} />
       {o.status !== 'entregue' && <Aviso tom="warn">Esta OS não está aguardando conferência.</Aviso>}
       {!aso ? <Aviso tom="warn">A clínica ainda não registrou o resultado.</Aviso> : (
         <div className="grid g2">

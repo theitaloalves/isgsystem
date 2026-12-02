@@ -127,7 +127,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
                 <div className={`item ${cor}`} key={o.id}>
                   <span className="ico"><Icone nome="truck" /></span>
                   <div className="txt">
-                    <p className="t">OS {o.numero} · {nome}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
+                    <p className="t"><Link href={`/isg/os/${o.id}`}>OS {o.numero}</Link> · {nome}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
                     <p className="d">{o.cliente_id ? <Link href={`/empresas/${o.cliente_id}`}>{o.cliente?.nome}</Link> : o.cliente?.nome} · {o.fornecedor?.nome} · {atraso ? <span className="c-bad">prazo era {br(o.prazo)}, {atraso} dia(s) de atraso</span> : `prazo ${br(o.prazo)}`}
                       {o.canal_registro ? ` · registrado pela ISG (${o.canal_registro})` : ''}</p>
                   </div>

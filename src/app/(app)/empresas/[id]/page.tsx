@@ -34,7 +34,7 @@ export default async function Empresa({ params, searchParams }: { params: Promis
   const d = hoje();
 
   // dados por aba
-  const [{ data: oss }, { data: hist }, { data: contrato }, { data: faturas }, { data: unidades }] = await Promise.all([
+  const [{ data: oss }, { data: hist }, { data: contrato }, { data: faturas }, { data: unidades }, { data: concluidas }] = await Promise.all([
     aba === 'resumo' || aba === 'exames'
       ? supabase.from('ordens_servico').select('id, numero, tipo, aso_tipo, titulo, prazo, status, agenda_data, agenda_hora, fornecedor:organizacoes!ordens_servico_fornecedor_id_fkey(nome), trabalhador:trabalhadores(nome)')
         .eq('cliente_id', id).in('status', ['nova', 'agendada', 'devolvida', 'entregue']).order('prazo')
@@ -42,7 +42,8 @@ export default async function Empresa({ params, searchParams }: { params: Promis
     aba === 'resumo' ? supabase.from('pedido_log').select('id, quando, texto').eq('cliente_id', id).order('quando', { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
     aba === 'contrato' || aba === 'resumo' ? supabase.from('contratos').select('id, numero, inicio, vigencia_meses, mensalidade, vidas, dia_vencimento, status, assinado_em').eq('cliente_id', id).neq('status', 'encerrado').maybeSingle() : Promise.resolve({ data: null }),
     aba === 'financeiro' ? supabase.from('faturas').select('id, numero, competencia, vencimento, valor_total, status, paga_em').eq('cliente_id', id).neq('status', 'cancelada').order('competencia', { ascending: false }) : Promise.resolve({ data: [] }),
-    aba === 'contrato' ? supabase.from('unidades').select('id, nome, municipio, trabalhadores').eq('cliente_id', id).eq('ativo', true).order('nome') : Promise.resolve({ data: [] })
+    aba === 'contrato' ? supabase.from('unidades').select('id, nome, municipio, trabalhadores').eq('cliente_id', id).eq('ativo', true).order('nome') : Promise.resolve({ data: [] }),
+    aba === 'exames' ? supabase.from('ordens_servico').select('id, numero, aso_tipo, titulo, criado_em, trabalhador:trabalhadores(nome), asos(data_exame, conclusao)').eq('cliente_id', id).eq('status', 'conferida').order('criado_em', { ascending: false }).limit(100) : Promise.resolve({ data: [] })
   ]);
   type OS = { id: string; numero: number; tipo: string; aso_tipo: string | null; titulo: string | null; prazo: string; status: string; agenda_data: string | null; agenda_hora: string | null; fornecedor: { nome: string } | null; trabalhador: { nome: string } | null };
   const listaOS = (oss ?? []) as unknown as OS[];
@@ -57,7 +58,7 @@ export default async function Empresa({ params, searchParams }: { params: Promis
           return (
             <div key={o.id} className={`item ${cor}`}>
               <span className="ico"><Icone nome={o.status === 'entregue' ? 'check' : 'truck'} /></span>
-              <div className="txt"><p className="t">OS {o.numero} · {o.titulo ?? `ASO ${o.aso_tipo?.toLowerCase() ?? ''}`}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
+              <div className="txt"><p className="t"><Link href={`/isg/os/${o.id}`}>OS {o.numero}</Link> · {o.titulo ?? `ASO ${o.aso_tipo?.toLowerCase() ?? ''}`}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
                 <p className="d">{o.fornecedor?.nome} · prazo {br(o.prazo)}{o.status === 'agendada' && o.agenda_data ? ` · agendado ${brCurta(o.agenda_data)}${o.agenda_hora ? ` ${hora(o.agenda_hora)}` : ''}` : ''}</p></div>
               <div className="acts">
                 <span className="tag-t">{o.status === 'entregue' ? 'Conferir ASO' : atraso ? 'Atrasada' : o.status === 'agendada' ? 'Agendada' : o.status === 'devolvida' ? 'Devolvida' : 'Sem data'}</span>
@@ -131,6 +132,19 @@ export default async function Empresa({ params, searchParams }: { params: Promis
       {aba === 'exames' && (
         <>
           {tabelaOS}
+          <details className="card">
+            <summary className="card-h" style={{ cursor: 'pointer' }}><div><h2>Exames concluídos</h2><p>{(concluidas ?? []).length} ordem(ns) de serviço conferida(s). Clique para ver.</p></div></summary>
+            <div className="tbl-wrap"><table>
+              <thead><tr><th>OS</th><th>Funcionário</th><th>Exame</th><th>Data</th><th>Resultado</th></tr></thead>
+              <tbody>{((concluidas ?? []) as unknown as { id: string; numero: number; aso_tipo: string | null; titulo: string | null; trabalhador: { nome: string } | null; asos: { data_exame: string; conclusao: string }[] | { data_exame: string; conclusao: string } | null }[]).map((c) => {
+                const a = Array.isArray(c.asos) ? c.asos[0] : c.asos;
+                return (
+                  <tr key={c.id}><td className="mono"><Link href={`/isg/os/${c.id}`}>{c.numero}</Link></td><td>{c.trabalhador?.nome ?? '—'}</td><td className="small">{c.titulo ?? `ASO ${c.aso_tipo?.toLowerCase() ?? ''}`}</td>
+                    <td className="small">{br(a?.data_exame)}</td><td>{a ? (a.conclusao === 'apto' ? <span className="tag-t t-green">Apto</span> : <span className="tag-t t-red">Inapto</span>) : '—'}</td></tr>
+                );
+              })}</tbody>
+            </table></div>
+          </details>
           <h2>Periódicos</h2>
           <FuncionariosEmpresa cliente={id} v={v === 'sem_aso' ? 'sem_aso' : 'vencendo'} q={q} base={base} acoes={opera} soPeriodicos />
         </>

@@ -374,3 +374,6 @@ a.linha-res:hover{background:var(--surface-2)}
 .hist li{display:flex;gap:12px;padding:10px 18px;border-top:1px solid var(--line);font-size:13px}
 .hist li:first-child{border-top:0}
 .hist time{color:var(--fg-3);font-size:12px;white-space:nowrap;min-width:92px;font-variant-numeric:tabular-nums}
+@media print{.no-print,.legenda{display:none!important}.guia{border:0!important;box-shadow:none!important;padding:0!important}.wrap{gap:0}}
+.guia{border-top:3px solid var(--accent)}
+.guia .form>div p{margin:2px 0 0}

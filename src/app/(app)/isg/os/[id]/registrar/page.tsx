@@ -48,7 +48,7 @@ export default async function RegistrarPelaClinica({ params }: { params: Promise
     <div className="wrap">
       <div className="head">
         <div>
-          <Link className="btn sm ghost" href="/isg?g=terceiros">← Com as clínicas</Link>
+          <Link className="btn sm ghost" href={`/isg/os/${o.id}`}>← Ordem de serviço</Link>
           <p className="eb" style={{ marginTop: 10 }}>Registrar pela clínica · OS {o.numero}</p>
           <h1>{nome}{trab ? ` · ${trab}` : ''}</h1>
           <p>{cli} · {forn?.nome} · prazo {br(o.prazo)}</p>
