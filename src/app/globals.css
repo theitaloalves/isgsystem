@@ -290,3 +290,30 @@ details.mais[open]>summary::before{content:"－ "}
 .escolha label{flex:1 1 140px;display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--line-2);border-radius:10px;cursor:pointer;font-weight:600;background:#fff}
 .escolha label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .escolha input{width:18px;min-height:18px;margin:0}
+
+/* menu lateral escuro (azul-marinho), como a referência */
+.side{background:linear-gradient(180deg,#16264a 0%,#111e3a 100%);border-right:0;color:#c9d4ea}
+.side .brand span{color:#8fb0ff}
+.side .who{border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.04)}
+.side .who .sq{background:rgba(143,176,255,.14);color:#a9c1ff}
+.side .who b{color:#fff}
+.side .who small{color:#9aa8c4}
+.side .grp{color:#7f8fb0}
+.side button.grp:hover{background:rgba(255,255,255,.05);color:#c9d4ea}
+.side .nav{color:#c9d4ea;border-radius:9px;padding:9px 12px}
+.side .nav:hover{background:rgba(255,255,255,.07);color:#fff}
+.side .nav.on{background:#2f56d6;color:#fff;box-shadow:0 6px 16px -8px rgba(47,86,214,.9)}
+.side .ct{background:rgba(255,255,255,.12);color:#dbe4f7}
+.side .nav.on .ct:not(.crit){background:rgba(255,255,255,.22);color:#fff}
+.side .ct.crit{background:#e5484d;color:#fff}
+.side .chev{color:#8494b4}
+.side .chev:hover{background:rgba(255,255,255,.08);color:#fff}
+.side .navi.has-sub .nav.on~.chev{color:#dbe4f7}
+.side .subnav{border-left-color:rgba(255,255,255,.12)}
+.side .sub{color:#a9b6d0}
+.side .sub:hover{background:rgba(255,255,255,.06);color:#fff}
+.side .sub.on{background:rgba(143,176,255,.14);color:#fff}
+.side .sidefoot{border-top-color:rgba(255,255,255,.08);color:#7f8fb0}
+.side .sidefoot button.link{color:#a9c1ff}
+.side .navs{scrollbar-color:rgba(255,255,255,.18) transparent}
+.side a:focus-visible,.side button:focus-visible{outline-color:#8fb0ff}
