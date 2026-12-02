@@ -24,7 +24,7 @@ export const NIVEL: Record<Papel, string> = {
   parceiro_comercial: 'Parceiro comercial'
 };
 export const INICIO: Record<Papel, string> = {
-  isg_admin: '/isg', isg_operacao: '/isg', isg_comercial: '/comercial', isg_financeiro: '/cadastro/empresas',
+  isg_admin: '/inicio', isg_operacao: '/isg', isg_comercial: '/comercial', isg_financeiro: '/inicio',
   fornecedor_gestor: '/fornecedor', medico: '/medico', tecnico: '/tecnico',
   cliente_dono: '/cliente', cliente_rh: '/cliente', cliente_financeiro: '/cliente/financeiro',
   parceiro_comercial: '/parceiro'

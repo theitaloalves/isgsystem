@@ -23,8 +23,8 @@ function Contador({ c }: { c?: { n: number; critico?: boolean } }) {
   return <span className={`ct ${c.critico ? 'crit' : ''}`}>{c.n}</span>;
 }
 
-export function Moldura({ grupos, contagens, espaco, usuario, papel, iniciais, trocar, sair, children }: {
-  grupos: Grupo[]; contagens: Contagens; espaco: [string, string]; usuario: string; papel: string; iniciais: string;
+export function Moldura({ grupos, contagens, espaco, usuario, papel, iniciais, trocar, sair, children, inicio = '/' }: {
+  inicio?: string; grupos: Grupo[]; contagens: Contagens; espaco: [string, string]; usuario: string; papel: string; iniciais: string;
   trocar?: ReactNode; sair: ReactNode; children: ReactNode;
 }) {
   const path = usePathname();
@@ -53,14 +53,14 @@ export function Moldura({ grupos, contagens, espaco, usuario, papel, iniciais, t
         <button className="iconbtn" type="button" onClick={() => setMenu(!menu)} aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu}>
           <Icone nome={menu ? 'x' : 'menu'} />
         </button>
-        <img className="brandm" src="/logo-isg.svg" alt="ISG" width={34} height={26} />
+        <Link href={inicio} aria-label="Página inicial"><img className="brandm" src="/logo-isg.svg" alt="" width={34} height={26} /></Link>
         <b className="mtitle">{titulo}</b>
         <span className="avatar sm" aria-hidden="true">{iniciais}</span>
       </header>
       <div className="side-ov" onClick={() => setMenu(false)} aria-hidden="true" />
 
       <aside className="side" aria-label="Menu principal">
-        <div className="brand"><img src="/logo-isg.svg" alt="ISG" width={64} height={49} /><span>Gestão de SST</span></div>
+        <Link href={inicio} className="brand brand-link" aria-label="ISG Gestão de SST: ir para a página inicial"><img src="/logo-isg.svg" alt="" width={64} height={49} /><span>Gestão de SST</span></Link>
         <div className="who"><span className="sq"><Icone nome="bld" pequeno /></span><div><b>{espaco[0]}</b><small>{espaco[1]}</small></div></div>
         <nav className="navs">
           {grupos.map((g) => {

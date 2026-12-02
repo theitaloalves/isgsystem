@@ -19,6 +19,8 @@ const OK: Record<string, string> = {
   agendado: 'Agendamento registrado. O funcionário já vê a data no link dele.', aso: 'ASO lançado. Ele entrou em "Conferir ASO".'
 };
 const ROTULO: Record<string, string> = { urgente: 'Urgente', conferir: 'Conferir ASO', atribuir: 'Encaminhar', terceiros: 'Com as clínicas' };
+const ORDEM_COR = ['t-red', 't-orange', 't-amber', 't-purple', 't-blue', 't-green'];
+const COR: Record<string, string> = { urgente: 't-red', conferir: 't-orange', atribuir: 't-amber' };
 const PILULA: Record<string, string> = { gerar_os: 'Gerar OS', implantar: 'Contrato', implantacao: 'Implantação', lead: 'Comercial', conferir_aso: 'Conferir ASO', transmitir: 'eSocial' };
 const ICONE: Record<string, [string, string]> = {
   gerar_os: ['file', 'warn'], implantacao: ['bld', 'warn'], conferir_aso: ['check', ''], transmitir: ['link', ''], lead: ['users2', ''], implantar: ['file', ''], contato_inapto: ['alert', 'bad']
@@ -59,7 +61,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
   tarefasVisiveis.sort((a, b) => ordem(a) - ordem(b) || a.criado_em.localeCompare(b.criado_em));
 
   const kpi = (chave: Filtro, rotulo: string, valor: number, sub: string, icone: string, tom: string) => (
-    <Link className={`kpi ${filtro === chave ? 'on' : ''}`} href={filtro === chave ? '/isg' : `/isg?g=${chave}`} aria-current={filtro === chave ? 'page' : undefined}>
+    <Link className={`kpi ${valor ? tom : 'zero'} ${filtro === chave ? 'on' : ''}`} href={filtro === chave ? '/isg' : `/isg?g=${chave}`} aria-current={filtro === chave ? 'page' : undefined}>
       <span className="l">{rotulo}</span><span className={`k ${valor ? tom : ''}`}><Icone nome={icone} pequeno /></span>
       <span className="v">{valor}</span><span className="s">{sub}</span>
     </Link>
@@ -81,10 +83,15 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
       {ok && OK[ok] && <Aviso tom="ok">{OK[ok]}</Aviso>}
 
       <div className="kpis">
-        {kpi('urgente', 'Urgente', n.urgente, 'Resolver hoje', 'alert', 'bad')}
-        {kpi('conferir', 'Conferir ASO', n.conferir, 'Antes de ir ao eSocial', 'check', 'ok')}
-        {kpi('atribuir', 'Encaminhar', n.atribuir, 'OS, contratos e implantações', 'file', 'warn')}
-        {kpi('terceiros', 'Com as clínicas', n.terceiros, atrasadas.length ? `${atrasadas.length} com prazo vencido` : 'Nenhuma atrasada', 'truck', atrasadas.length ? 'bad' : '')}
+        {kpi('urgente', 'Urgente', n.urgente, 'Resolver hoje', 'alert', 't-red')}
+        {kpi('conferir', 'Conferir ASO', n.conferir, 'Antes de ir ao eSocial', 'check', 't-orange')}
+        {kpi('atribuir', 'Encaminhar', n.atribuir, 'OS, contratos e implantações', 'file', 't-amber')}
+        {kpi('terceiros', 'Com as clínicas', n.terceiros, atrasadas.length ? `${atrasadas.length} com prazo vencido` : 'Nenhuma atrasada', 'truck', atrasadas.length ? 't-red' : 't-blue')}
+      </div>
+
+      <div className="legenda" aria-label="Legenda de cores">
+        <span className="t-red"><i />Urgente ou atrasado</span><span className="t-orange"><i />Conferir</span><span className="t-amber"><i />Encaminhar ou renovar</span>
+        <span className="t-blue"><i />Com a clínica, no prazo</span><span className="t-green"><i />Agendado</span>
       </div>
 
       {semClientes && (
@@ -101,38 +108,42 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
 
       {!(semClientes && !tarefasVisiveis.length && !osVisiveis.length && !lembretes.length) && <section className="card">
         <div className="fila">
-          {tarefasVisiveis.map((t) => {
-            const [ic, tom] = t.grupo === 'urgente' ? ['alert', 'bad'] : ICONE[t.acao] ?? ['inbox', ''];
-            return (
-              <div className="item" key={t.id}>
-                <span className={`ico ${tom}`}><Icone nome={ic} /></span>
-                <div className="txt"><p className="t">{t.titulo}</p><p className="d">{t.detalhe}{t.detalhe ? ' · ' : ''}desde {br(t.criado_em)}</p></div>
-                <div className="acts">{filtro === 'todas' && <Pill tom={t.grupo === 'urgente' ? 'bad' : t.grupo === 'atribuir' ? 'warn' : 'acc'}>{t.grupo === 'urgente' ? 'Urgente' : PILULA[t.acao] ?? ROTULO[t.grupo]}</Pill>}{acao(t)}</div>
-              </div>
-            );
-          })}
-          {osVisiveis.map((o) => {
-            const atraso = o.prazo < d ? diasEntre(o.prazo, d) : 0;
-            const nome = o.titulo ?? `ASO ${o.aso_tipo?.toLowerCase() ?? ''}`;
-            return (
-              <div className="item" key={o.id}>
-                <span className={`ico ${atraso ? 'bad' : 'muted'}`}><Icone nome="truck" /></span>
-                <div className="txt">
-                  <p className="t">OS {o.numero} · {nome}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
-                  <p className="d">{o.cliente?.nome} · {o.fornecedor?.nome} · {atraso ? <span className="c-bad">prazo era {br(o.prazo)}, {atraso} dia(s) de atraso</span> : `prazo ${br(o.prazo)}`}
-                    {o.canal_registro ? ` · registrado pela ISG (${o.canal_registro})` : ''}</p>
-                </div>
-                <div className="acts">{situacao(o, d)}<Link className="btn soft" href={`/isg/os/${o.id}/registrar`}>Registrar pela clínica</Link></div>
-              </div>
-            );
-          })}
-          {filtro === 'todas' && lembretes.map((l) => (
-            <div className="item" key={l.href + l.titulo}>
-              <span className={`ico ${l.tom}`}><Icone nome={l.icone} /></span>
-              <div className="txt"><p className="t">{l.titulo}</p><p className="d">{l.detalhe}</p></div>
-              <div className="acts"><Pill tom="muted">Lembrete</Pill><Link className="btn" href={l.href}>{l.botao}</Link></div>
-            </div>
-          ))}
+          {[
+            ...tarefasVisiveis.map((t) => {
+              const [ic] = t.grupo === 'urgente' ? ['alert'] : ICONE[t.acao] ?? ['inbox'];
+              const cor = COR[t.grupo] ?? 't-blue';
+              return { cor, el: (
+                <div className={`item ${cor}`} key={t.id}>
+                  <span className="ico"><Icone nome={ic} /></span>
+                  <div className="txt"><p className="t">{t.titulo}</p><p className="d">{t.detalhe}{t.detalhe ? ' · ' : ''}desde {br(t.criado_em)}</p></div>
+                  <div className="acts">{filtro === 'todas' && <span className="tag-t">{t.grupo === 'urgente' ? 'Urgente' : PILULA[t.acao] ?? ROTULO[t.grupo]}</span>}{acao(t)}</div>
+                </div>) };
+            }),
+            ...osVisiveis.map((o) => {
+              const atraso = o.prazo < d ? diasEntre(o.prazo, d) : 0;
+              const nome = o.titulo ?? `ASO ${o.aso_tipo?.toLowerCase() ?? ''}`;
+              const cor = atraso || o.status === 'devolvida' ? 't-red' : o.status === 'agendada' ? 't-green' : 't-blue';
+              return { cor, el: (
+                <div className={`item ${cor}`} key={o.id}>
+                  <span className="ico"><Icone nome="truck" /></span>
+                  <div className="txt">
+                    <p className="t">OS {o.numero} · {nome}{o.trabalhador ? ` · ${o.trabalhador.nome}` : ''}</p>
+                    <p className="d">{o.cliente?.nome} · {o.fornecedor?.nome} · {atraso ? <span className="c-bad">prazo era {br(o.prazo)}, {atraso} dia(s) de atraso</span> : `prazo ${br(o.prazo)}`}
+                      {o.canal_registro ? ` · registrado pela ISG (${o.canal_registro})` : ''}</p>
+                  </div>
+                  <div className="acts">{situacao(o, d)}<Link className="btn soft" href={`/isg/os/${o.id}/registrar`}>Registrar pela clínica</Link></div>
+                </div>) };
+            }),
+            ...(filtro === 'todas' ? lembretes : []).map((l) => {
+              const cor = l.tom === 'bad' ? 't-red' : l.tom === 'warn' ? 't-amber' : 't-purple';
+              return { cor, el: (
+                <div className={`item ${cor}`} key={l.href + l.titulo}>
+                  <span className="ico"><Icone nome={l.icone} /></span>
+                  <div className="txt"><p className="t">{l.titulo}</p><p className="d">{l.detalhe}</p></div>
+                  <div className="acts"><span className="tag-t">Lembrete</span><Link className="btn" href={l.href}>{l.botao}</Link></div>
+                </div>) };
+            })
+          ].map((x, i) => ({ ...x, i })).sort((a, b) => ORDEM_COR.indexOf(a.cor) - ORDEM_COR.indexOf(b.cor) || a.i - b.i).map((x) => x.el)}
           {!tarefasVisiveis.length && !osVisiveis.length && !(filtro === 'todas' && lembretes.length) && (
             <div className="empty">{filtro === 'todas' ? 'Fila vazia. A operação está em dia.' : 'Nada aqui agora.'}</div>
           )}

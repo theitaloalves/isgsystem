@@ -24,6 +24,7 @@ const TRABALHADORES: Item = {
 const DOCUMENTOS: Item = { href: '/documentos', rotulo: 'Documentos e laudos', icone: 'folder' };
 const IMPLANTACAO: Item = { href: '/implantacao', rotulo: 'Contratos e implantação', icone: 'flag' };
 const FATURAS: Item = { href: '/financeiro', rotulo: 'Faturas', icone: 'wallet', subs: [{ href: '/financeiro', rotulo: 'Faturas do mês' }, { href: '/financeiro/comissoes', rotulo: 'Comissões dos parceiros' }] };
+const VISAO: Item = { href: '/inicio', rotulo: 'Visão geral', icone: 'grid' };
 const ESOCIAL: Item = { href: '/isg/esocial', rotulo: 'eSocial', icone: 'link', contagem: 'esocial' };
 const FUNIL: Item = { href: '/comercial', rotulo: 'Funil de vendas', icone: 'kanban', subs: [{ href: '/comercial', rotulo: 'Quadro' }, { href: '/comercial/novo', rotulo: 'Novo lead' }] };
 const PARCEIROS: Item = { href: '/parceiros', rotulo: 'Parceiros comerciais', icone: 'users2' };
@@ -35,6 +36,7 @@ const ACESSOS: Item = { href: '/config/acessos', rotulo: 'Usuários e acessos', 
 
 export const NAV: Record<Papel, Grupo[]> = {
   isg_admin: [
+    { titulo: 'Início', itens: [VISAO] },
     { titulo: 'Operação', itens: [FILA, TRABALHADORES, DOCUMENTOS, ESOCIAL] },
     { titulo: 'Clientes', itens: [IMPLANTACAO, EMPRESAS, FORNECEDORES] },
     { titulo: 'Comercial', itens: [FUNIL, PARCEIROS] },
@@ -42,16 +44,18 @@ export const NAV: Record<Papel, Grupo[]> = {
     { titulo: 'Administração', itens: [ACESSOS, CATALOGO, CONTA] }
   ],
   isg_operacao: [
+    { titulo: 'Início', itens: [VISAO] },
     { titulo: 'Operação', itens: [FILA, TRABALHADORES, DOCUMENTOS, ESOCIAL] },
     { titulo: 'Clientes', itens: [IMPLANTACAO, EMPRESAS, FORNECEDORES] },
     { titulo: 'Conta', itens: [CONTA] }
   ],
   isg_comercial: [
+    { titulo: 'Início', itens: [VISAO] },
     { titulo: 'Comercial', itens: [FUNIL, PARCEIROS] },
     { titulo: 'Clientes', itens: [IMPLANTACAO, EMPRESAS] },
     { titulo: 'Conta', itens: [CONTA] }
   ],
-  isg_financeiro: [{ titulo: 'Financeiro', itens: [FATURAS, IMPLANTACAO, EMPRESAS] }, { titulo: 'Conta', itens: [CONTA] }],
+  isg_financeiro: [{ titulo: 'Início', itens: [VISAO] }, { titulo: 'Financeiro', itens: [FATURAS, IMPLANTACAO, EMPRESAS] }, { titulo: 'Conta', itens: [CONTA] }],
   fornecedor_gestor: [{ titulo: 'Portal da clínica', itens: [{ href: '/fornecedor', rotulo: 'Distribuir e agendar', icone: 'list' }, CONTA] }],
   medico: [{ titulo: 'Portal da clínica', itens: [{ href: '/medico', rotulo: 'Minha lista', icone: 'heart' }, CONTA] }],
   tecnico: [{ titulo: 'Portal da clínica', itens: [{ href: '/tecnico', rotulo: 'Minhas visitas', icone: 'check' }, CONTA] }],
