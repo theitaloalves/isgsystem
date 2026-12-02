@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { sair } from '@/app/login/actions';
 import { CadastroAutenticador } from './CadastroAutenticador';
+import { AcaoForm, Enviar } from '@/components/AcaoForm';
+import { trocarSenha } from './actions';
 
 export const metadata = { title: 'Segurança da conta' };
 
@@ -22,7 +24,13 @@ export default async function Seguranca({ searchParams }: { searchParams: Promis
         <h1 style={{ marginTop: 8 }}>Verificação em duas etapas</h1>
         {ativo ? (
           <>
-            <p className="note ok"><span>Ativa nesta conta. A cada login, o sistema pede o código do aplicativo autenticador.</span></p>
+            <p className="note ok"><span>Verificação em duas etapas ativa. A cada login, o sistema pede o código do aplicativo autenticador.</span></p>
+            <AcaoForm action={trocarSenha} className="sec" >
+              <h2>Trocar senha</h2>
+              <label className="field"><span>Nova senha</span><input name="nova" type="password" autoComplete="new-password" minLength={10} required /><small>Pelo menos 10 caracteres. Uma frase curta é mais fácil de lembrar.</small></label>
+              <label className="field"><span>Repita a nova senha</span><input name="confirmacao" type="password" autoComplete="new-password" minLength={10} required /></label>
+              <Enviar className="btn block">Trocar senha</Enviar>
+            </AcaoForm>
             <Link className="btn pri block" href="/">Voltar ao sistema</Link>
           </>
         ) : (

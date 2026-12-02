@@ -10,7 +10,8 @@ const ok = (c, m) => { if (!c) falhas++; console.log((c ? '✓ ' : '✗ FALHOU: 
 await db.exec(`
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
+create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, status text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 `);
@@ -109,6 +110,28 @@ ok(one(await as(U.isg, `select canal_registro from asos where os_id=$1`, [os2]))
 ok((await as(U.isg, `select * from tarefas where ref_id=$1 and acao='conferir_aso' and not feito`, [os2])).length === 1, 'Conferência do ASO entra na fila');
 const log2 = await as(U.rh, `select texto from pedido_log where pedido_id=$1 order by id`, [r2.pedido_id]);
 ok(log2.some(x => x.texto.includes('WhatsApp')), 'Histórico do RH mostra que a ISG registrou pela clínica');
+
+// Fatura cobra os exames conferidos no mês
+await db.query(`insert into contratos (cliente_id, inicio, mensalidade, status) values ($1, date_trunc('month', current_date), 450, 'ativo')`, [C1]);
+await as(U.isg, `select isg_gerar_faturas(current_date)`);
+const itens = await as(U.isg, `select fi.* from fatura_itens fi join faturas f on f.id=fi.fatura_id where f.cliente_id=$1 order by categoria`, [C1]);
+const exame = itens.find(i => i.categoria === 'exame');
+ok(itens.length === 2 && exame?.os_id === os && Number(exame.total) === 120, `Fatura: mensalidade + ASO da Ana com 3 exames (R$ ${exame?.total}: ${exame?.descricao})`);
+
+// Usuários e acessos
+ok(one(await as(U.isg, `select admin_usuario_por_email('RH@x') id`)).id === U.rh, 'Gestão geral acha login pelo e-mail (sem diferenciar maiúsculas)');
+await expectErr(as(U.rh, `select admin_usuario_por_email('isg@x')`), 'RH não consulta logins');
+await expectErr(as(U.isg, `select admin_conceder_acesso($1,'Rita','rh2@x','medico',$2)`, [U.rh2, C1]), 'Médico não pode ser ligado a uma empresa cliente');
+await as(U.isg, `select admin_conceder_acesso($1,'Rita RH','rh2@x','cliente_rh',$2)`, [U.rh2, C1]);
+ok((await as(U.rh2, `select * from trabalhadores where cliente_id=$1`, [C1])).length > 0, 'Novo acesso de RH passa a ver os funcionários do cliente');
+const lista = await as(U.isg, `select * from admin_lista_acessos()`);
+ok(lista.some(l => l.email === 'rh2@x' && l.organizacao_id === C1), 'Lista de acessos mostra o novo vínculo');
+await expectErr(as(U.rh, `select * from admin_lista_acessos()`), 'RH não vê a lista de acessos');
+const vinc = lista.find(l => l.email === 'rh2@x' && l.organizacao_id === C1).vinculo;
+await as(U.isg, `select admin_revogar_acesso($1)`, [vinc]);
+ok((await as(U.rh2, `select * from trabalhadores where cliente_id=$1`, [C1])).length === 0, 'Acesso retirado deixa de ver os dados');
+const meu = lista.find(l => l.usuario === U.isg && l.papel === 'isg_admin').vinculo;
+await expectErr(as(U.isg, `select admin_revogar_acesso($1)`, [meu]), 'Ninguém tira o próprio acesso de gestão geral');
 
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodos os testes passaram');
 process.exit(falhas ? 1 : 0);

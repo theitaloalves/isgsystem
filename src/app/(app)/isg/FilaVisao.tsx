@@ -5,6 +5,7 @@ import { AcaoForm, Enviar } from '@/components/AcaoForm';
 import { Icone } from '@/components/Icone';
 import { fecharTarefa } from './actions';
 
+export type Lembrete = { titulo: string; detalhe: string; href: string; botao: string; icone: string; tom: string };
 export type Filtro = 'todas' | 'urgente' | 'conferir' | 'atribuir' | 'terceiros';
 export type Tarefa = { id: string; grupo: string; titulo: string; detalhe: string | null; acao: string; ref_id: string; criado_em: string };
 export type OS = {
@@ -17,9 +18,10 @@ const OK: Record<string, string> = {
   os: 'Ordem de serviço enviada à clínica.', devolvido: 'ASO devolvido à clínica com o motivo.',
   agendado: 'Agendamento registrado. O funcionário já vê a data no link dele.', aso: 'ASO lançado. Ele entrou em "Conferir ASO".'
 };
-const ROTULO: Record<string, string> = { urgente: 'Urgente', conferir: 'Conferir ASO', atribuir: 'Gerar OS', terceiros: 'Com as clínicas' };
+const ROTULO: Record<string, string> = { urgente: 'Urgente', conferir: 'Conferir ASO', atribuir: 'Encaminhar', terceiros: 'Com as clínicas' };
+const PILULA: Record<string, string> = { gerar_os: 'Gerar OS', implantar: 'Contrato', implantacao: 'Implantação', lead: 'Comercial', conferir_aso: 'Conferir ASO', transmitir: 'eSocial' };
 const ICONE: Record<string, [string, string]> = {
-  gerar_os: ['file', 'warn'], conferir_aso: ['check', ''], transmitir: ['link', ''], lead: ['users2', ''], implantar: ['file', ''], contato_inapto: ['alert', 'bad']
+  gerar_os: ['file', 'warn'], implantacao: ['bld', 'warn'], conferir_aso: ['check', ''], transmitir: ['link', ''], lead: ['users2', ''], implantar: ['file', ''], contato_inapto: ['alert', 'bad']
 };
 
 function acao(t: Tarefa) {
@@ -27,7 +29,8 @@ function acao(t: Tarefa) {
   if (t.acao === 'conferir_aso') return <Link className="btn pri" href={`/isg/os/${t.ref_id}/conferir`}>Conferir</Link>;
   if (t.acao === 'transmitir') return <Link className="btn pri" href="/isg/esocial">Transmitir</Link>;
   if (t.acao === 'lead') return <Link className="btn" href={`/comercial/${t.ref_id}`}>Abrir lead</Link>;
-  if (t.acao === 'implantar') return <Link className="btn" href={`/comercial/propostas/${t.ref_id}`}>Ver proposta</Link>;
+  if (t.acao === 'implantar') return <Link className="btn pri" href={`/implantacao/novo?proposta=${t.ref_id}`}>Criar contrato</Link>;
+  if (t.acao === 'implantacao') return <Link className="btn pri" href={`/implantacao/${t.ref_id}`}>Continuar implantação</Link>;
   return (
     <AcaoForm action={fecharTarefa} inline>
       <input type="hidden" name="tarefa" value={t.id} /><Enviar className="btn">Registrar contato</Enviar>
@@ -41,8 +44,8 @@ function situacao(o: OS, d: string) {
   return <Pill tom={o.prazo < d ? 'bad' : 'warn'}>Sem data marcada</Pill>;
 }
 
-export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClinicas }: {
-  filtro: Filtro; ok?: string; d: string; lista: Tarefa[]; abertas: OS[]; semClientes: boolean; temClinicas: boolean;
+export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClinicas, lembretes = [] }: {
+  filtro: Filtro; ok?: string; d: string; lista: Tarefa[]; abertas: OS[]; semClientes: boolean; temClinicas: boolean; lembretes?: Lembrete[];
 }) {
   const atrasadas = abertas.filter((o) => o.prazo < d);
   const por = (x: string) => lista.filter((t) => t.grupo === x);
@@ -72,7 +75,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
             ? 'Ordens de serviço que estão com as clínicas. Quando a clínica avisar por WhatsApp, e-mail ou telefone, registre aqui.'
             : total ? `${total} ${total > 1 ? 'itens esperam' : 'item espera'} uma decisão da ISG. Comece pelos urgentes.` : 'Nada esperando a ISG agora.'}</p>
         </div>
-        {filtro !== 'todas' && <Link className="btn" href="/isg">Ver todas</Link>}
+        <div className="actions">{filtro !== 'todas' && <Link className="btn" href="/isg">Ver todas</Link>}<Link className="btn pri" href="/isg/admitir">Lançar admissão</Link></div>
       </div>
 
       {ok && OK[ok] && <Aviso tom="ok">{OK[ok]}</Aviso>}
@@ -80,7 +83,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
       <div className="kpis">
         {kpi('urgente', 'Urgente', n.urgente, 'Resolver hoje', 'alert', 'bad')}
         {kpi('conferir', 'Conferir ASO', n.conferir, 'Antes de ir ao eSocial', 'check', 'ok')}
-        {kpi('atribuir', 'Gerar OS', n.atribuir, 'Pedidos para enviar à clínica', 'file', 'warn')}
+        {kpi('atribuir', 'Encaminhar', n.atribuir, 'OS, contratos e implantações', 'file', 'warn')}
         {kpi('terceiros', 'Com as clínicas', n.terceiros, atrasadas.length ? `${atrasadas.length} com prazo vencido` : 'Nenhuma atrasada', 'truck', atrasadas.length ? 'bad' : '')}
       </div>
 
@@ -96,7 +99,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
         </section>
       )}
 
-      {!(semClientes && !tarefasVisiveis.length && !osVisiveis.length) && <section className="card">
+      {!(semClientes && !tarefasVisiveis.length && !osVisiveis.length && !lembretes.length) && <section className="card">
         <div className="fila">
           {tarefasVisiveis.map((t) => {
             const [ic, tom] = t.grupo === 'urgente' ? ['alert', 'bad'] : ICONE[t.acao] ?? ['inbox', ''];
@@ -104,7 +107,7 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
               <div className="item" key={t.id}>
                 <span className={`ico ${tom}`}><Icone nome={ic} /></span>
                 <div className="txt"><p className="t">{t.titulo}</p><p className="d">{t.detalhe}{t.detalhe ? ' · ' : ''}desde {br(t.criado_em)}</p></div>
-                <div className="acts">{filtro === 'todas' && <Pill tom={t.grupo === 'urgente' ? 'bad' : t.grupo === 'atribuir' ? 'warn' : 'acc'}>{ROTULO[t.grupo]}</Pill>}{acao(t)}</div>
+                <div className="acts">{filtro === 'todas' && <Pill tom={t.grupo === 'urgente' ? 'bad' : t.grupo === 'atribuir' ? 'warn' : 'acc'}>{t.grupo === 'urgente' ? 'Urgente' : PILULA[t.acao] ?? ROTULO[t.grupo]}</Pill>}{acao(t)}</div>
               </div>
             );
           })}
@@ -123,7 +126,14 @@ export function FilaVisao({ filtro, ok, d, lista, abertas, semClientes, temClini
               </div>
             );
           })}
-          {!tarefasVisiveis.length && !osVisiveis.length && (
+          {filtro === 'todas' && lembretes.map((l) => (
+            <div className="item" key={l.href + l.titulo}>
+              <span className={`ico ${l.tom}`}><Icone nome={l.icone} /></span>
+              <div className="txt"><p className="t">{l.titulo}</p><p className="d">{l.detalhe}</p></div>
+              <div className="acts"><Pill tom="muted">Lembrete</Pill><Link className="btn" href={l.href}>{l.botao}</Link></div>
+            </div>
+          ))}
+          {!tarefasVisiveis.length && !osVisiveis.length && !(filtro === 'todas' && lembretes.length) && (
             <div className="empty">{filtro === 'todas' ? 'Fila vazia. A operação está em dia.' : 'Nada aqui agora.'}</div>
           )}
         </div>

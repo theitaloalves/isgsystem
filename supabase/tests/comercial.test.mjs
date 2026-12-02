@@ -10,7 +10,7 @@ let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? '✓ ' : '✗ FALHOU: ') + m); };
 await db.exec(`
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-create schema auth; create table auth.users (id uuid primary key, email text);
+create schema auth; create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz); create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid, status text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
 for (const f of fs.readdirSync(dir + 'migrations').sort()) await db.exec(fs.readFileSync(dir + 'migrations/' + f, 'utf8'));
@@ -109,6 +109,61 @@ await as(U.com, `select proposta_decidir($1,true,null)`, [pi]);
 const ext = one(await as(U.parc, `select * from parceiro_extrato()`));
 ok(ext.situacao === 'convertida' && Number(ext.comissao_mensal) === 16, `Extrato: indicação convertida, comissão de 5% sobre a mensalidade de gestão → R$ ${ext.comissao_mensal}`);
 ok((await as(U.parc2, `select * from parceiro_extrato()`)).length === 0, 'Extrato de outro parceiro vem vazio');
+
+// Contrato e implantação do cliente indicado
+const F = '00000000-0000-4000-8000-000000000002';
+await erro(as(U.rh, `select isg_criar_contrato($1,date_trunc('month',current_date)::date,10::smallint,12::smallint)`, [pi]), 'RH não cria contrato');
+const ctr = one(await as(U.adm, `select isg_criar_contrato($1,date_trunc('month',current_date)::date,10::smallint,12::smallint) id`, [pi])).id;
+ok((await as(U.adm, `select * from tarefas where acao='implantar' and ref_id=$1 and not feito`, [pi])).length === 0, 'Contrato fecha a tarefa da proposta aceita');
+ok((await as(U.adm, `select * from tarefas where acao='implantacao' and ref_id=$1 and not feito`, [ctr])).length === 1, 'Implantação entra na fila');
+await erro(as(U.adm, `select isg_criar_contrato($1,current_date,10::smallint,12::smallint)`, [pi]), 'Não cria dois contratos vigentes');
+await erro(as(U.adm, `select isg_concluir_implantacao($1)`, [ctr]), 'Implantação não conclui sem função e clínica');
+await as(U.adm, `select copiar_funcao_modelo($1,'atendente')`, [orgi]);
+await as(U.adm, `insert into atribuicoes (fornecedor_id, cliente_id) values ($1,$2)`, [F, orgi]);
+const imp = one(await as(U.adm, `select isg_importar_trabalhadores($1,$2) r`, [orgi, JSON.stringify([
+  { nome: 'Ana Lima', cpf: '529.982.247-25', funcao: 'atendente', ultimo_aso: new Date(Date.now() - 710 * 864e5).toISOString().slice(0, 10) },
+  { nome: 'Bia Reis', cpf: '123', funcao: 'Atendente' },
+  { nome: 'Caio Melo', cpf: '111.444.777-35', funcao: 'Piloto' },
+  { nome: 'Davi Cruz', cpf: '935.411.347-80', funcao: 'Atendente' }])])).r;
+ok(imp.criados === 2 && imp.erros.length === 2, `Importação: 2 criados, 2 recusados com motivo (${imp.erros.map(e => e.motivo).join(' / ')})`);
+await erro(as(U.rh, `select isg_importar_trabalhadores($1,'[]')`, [orgi]), 'RH de outro cliente não importa');
+await as(U.adm, `select isg_concluir_implantacao($1)`, [ctr]);
+ok(one(await as(U.adm, `select status from contratos where id=$1`, [ctr])).status === 'ativo', 'Implantação concluída: contrato ativo');
+
+// Vencimentos e periódico
+const venc = await as(U.adm, `select nome, proximo_aso, pedido_aberto from vw_vencimentos where cliente_id=$1 order by nome`, [orgi]);
+ok(venc.length === 2 && venc[0].proximo_aso && !venc[1].proximo_aso, 'Vencimentos: quem tem ASO importado tem próxima data; quem não tem aparece sem data');
+const ana = one(await as(U.adm, `select id from trabalhadores where cpf='52998224725'`)).id;
+const ped = one(await as(U.adm, `select isg_pedir_exame($1,'periodico') id`, [ana])).id;
+ok((await as(U.adm, `select * from tarefas where ref_id=$1 and acao='gerar_os'`, [ped])).length === 1, 'Pedido de periódico vira "Gerar OS" na fila');
+await erro(as(U.adm, `select isg_pedir_exame($1,'periodico')`, [ana]), 'Não duplica pedido em andamento');
+await erro(as(U.rh, `select rh_pedir_desligamento($1,current_date,'x')`, [ana]), 'RH de outro cliente não pede desligamento');
+const os = one(await as(U.adm, `select isg_gerar_os($1,$2,current_date+5) id`, [ped, F])).id;
+ok(one(await as(U.adm, `select aso_tipo from ordens_servico where id=$1`, [os])).aso_tipo === 'Periódico', 'OS do periódico sai como ASO periódico');
+
+// Documentos
+const doc = one(await as(U.adm, `select isg_registrar_documento($1,null,'PGR','PGR 2026',current_date,current_date+365,'Eng. Paula','x/pgr.pdf',null) id`, [orgi])).id;
+ok(one(await as(U.adm, `select pode_baixar_documento($1) p`, [doc])).p === 'x/pgr.pdf', 'ISG baixa o documento');
+ok(one(await as(U.rh, `select pode_baixar_documento($1) p`, [doc])).p === null, 'RH de outro cliente não baixa');
+await erro(as(U.rh, `select isg_registrar_documento($1,null,'PGR','x',null,null,null,null,null)`, [orgi]), 'RH não registra documento');
+const doc2 = one(await as(U.adm, `select isg_registrar_documento($1,null,'PGR','PGR 2027',current_date,current_date+365,null,null,$2) id`, [orgi, doc])).id;
+ok(one(await as(U.adm, `select substituido from documentos where id=$1`, [doc])).substituido === true, 'Nova versão marca a anterior como substituída');
+
+// Financeiro
+await erro(as(U.ope, `select isg_gerar_faturas(current_date)`), 'Operação não gera faturas');
+const nfat = one(await as(U.adm, `select isg_gerar_faturas(current_date) n`)).n;
+const fat = one(await as(U.adm, `select * from faturas where contrato_id=$1`, [ctr]));
+const mens = one(await as(U.adm, `select mensalidade from contratos where id=$1`, [ctr])).mensalidade;
+ok(nfat === 1 && Number(fat.valor_total) === Number(mens), `Fatura do mês gerada com a mensalidade (R$ ${fat.valor_total}), vencimento ${fat.vencimento.toISOString?.().slice(0, 10) ?? fat.vencimento}`);
+ok(one(await as(U.adm, `select isg_gerar_faturas(current_date) n`)).n === 0, 'Gerar de novo não duplica');
+await as(U.adm, `select isg_fatura_item($1,'Visita extra',350,1)`, [fat.id]);
+ok(Number(one(await as(U.adm, `select valor_total from faturas where id=$1`, [fat.id])).valor_total) === Number(mens) + 350, 'Item avulso soma no total');
+await as(U.adm, `select isg_fatura_status($1,'paga',current_date)`, [fat.id]);
+const com = await as(U.adm, `select * from comissoes(current_date)`);
+ok(com.length === 1 && Number(com[0].comissao) === Math.round(Number(mens) * 5) / 100, `Comissão do parceiro sobre a mensalidade paga → R$ ${com[0]?.comissao}`);
+ok((await as(U.parc, `select * from comissoes(null)`)).length === 1 && (await as(U.parc2, `select * from comissoes(null)`)).length === 0, 'Cada parceiro vê só a própria comissão');
+ok((await as(U.rh, `select * from faturas`)).length === 0, 'RH não vê faturas');
+await erro(as(U.adm, `select isg_fatura_status($1,'cancelada',null)`, [fat.id]), 'Fatura paga não é cancelada direto');
 
 // isolamento da operação continua valendo
 ok((await as(U.rh, `select * from vw_trabalhadores where cliente_id=$1`, [C1])).length === 10, 'RH segue vendo só os próprios funcionários');
